@@ -1,61 +1,30 @@
 <?php
+
+declare(strict_types=1);
+
 use CodeIgniter\Pager\PagerRenderer;
 
-/**
-
-@var PagerRenderer $pager
-*/
+/** @var PagerRenderer $pager */
 $pager->setSurroundCount(2);
 ?>
-<nav aria-label="<?= lang('Pager.pageNavigation') ?>">
-<ul class="pagination" style="flex-wrap: wrap;">
-<!-- First Link -->
-<?php if ($pager->hasPreviousPage()) : ?>
-<li class="page-item">
-<a href="<?= $pager->getFirst() ?>" class="page-link" aria-label="<?= lang('Pager.first') ?>">
-<span aria-hidden="true"><?= lang('Pager.first') ?></span>
-</a>
-</li>
-<li class="page-item">
-<a href="<?= $pager->getPreviousPage() ?>" class="page-link" aria-label="<?= lang('Pager.previous') ?>">
-<span><?= lang('Pager.previous') ?></span>
-</a>
-</li>
-<?php else : ?>
-<li class="page-item disabled">
-<a class="page-link" href="#" tabindex="-1" aria-disabled="true"><?= lang('Pager.first') ?></a>
-</li>
-<li class="page-item disabled">
-<a class="page-link" href="#" tabindex="-1" aria-disabled="true"><?= lang('Pager.previous') ?></a>
-</li>
-<?php endif ?>
-
-<?php foreach ($pager->links() as $link) : ?>
-        <li class="page-item <?= $link['active'] ? 'active' : '' ?>">
-            <a href="<?= $link['uri'] ?>" class="page-link">
-                <?= $link['title'] ?>
-            </a>
-        </li>
-    <?php endforeach ?>
-
-    <?php if ($pager->hasNextPage()) : ?>
-        <li class="page-item">
-            <a href="<?= $pager->getNextPage() ?>" class="page-link" aria-label="<?= lang('Pager.next') ?>">
-                <span><?= lang('Pager.next') ?></span>
-            </a>
-        </li>
-        <li class="page-item">
-            <a href="<?= $pager->getLast() ?>" class="page-link" aria-label="<?= lang('Pager.last') ?>">
-                <span aria-hidden="true"><?= lang('Pager.last') ?></span>
-            </a>
-        </li>
-    <?php else : ?>
-        <li class="page-item disabled">
-            <a class="page-link" href="#" tabindex="-1" aria-disabled="true"><?= lang('Pager.next') ?></a>
-        </li>
-         <li class="page-item disabled">
-            <a class="page-link" href="#" tabindex="-1" aria-disabled="true"><?= lang('Pager.last') ?></a>
-        </li>
-    <?php endif ?>
-</ul>
+<nav aria-label="<?= esc((string) lang('Pager.pageNavigation'), 'attr') ?>">
+    <ul class="pagination pagination-sm justify-content-center flex-wrap mb-0">
+        <?php if ($pager->hasPreviousPage()) : ?>
+            <li class="page-item"><a href="<?= esc((string) $pager->getFirst(), 'attr') ?>" class="page-link" aria-label="<?= esc((string) lang('Pager.first'), 'attr') ?>"><span aria-hidden="true">&laquo;&laquo;</span></a></li>
+            <li class="page-item"><a href="<?= esc((string) $pager->getPreviousPage(), 'attr') ?>" class="page-link" aria-label="<?= esc((string) lang('Pager.previous'), 'attr') ?>"><span aria-hidden="true">&laquo;</span></a></li>
+        <?php else : ?>
+            <li class="page-item disabled"><span class="page-link" aria-hidden="true">&laquo;&laquo;</span></li>
+            <li class="page-item disabled"><span class="page-link" aria-hidden="true">&laquo;</span></li>
+        <?php endif ?>
+        <?php foreach ($pager->links() as $link) : ?>
+            <li class="page-item <?= $link['active'] ? 'active' : '' ?>" <?= $link['active'] ? 'aria-current="page"' : '' ?>><a href="<?= esc((string) $link['uri'], 'attr') ?>" class="page-link"><?= esc((string) $link['title'], 'html') ?></a></li>
+        <?php endforeach ?>
+        <?php if ($pager->hasNextPage()) : ?>
+            <li class="page-item"><a href="<?= esc((string) $pager->getNextPage(), 'attr') ?>" class="page-link" aria-label="<?= esc((string) lang('Pager.next'), 'attr') ?>"><span aria-hidden="true">&raquo;</span></a></li>
+            <li class="page-item"><a href="<?= esc((string) $pager->getLast(), 'attr') ?>" class="page-link" aria-label="<?= esc((string) lang('Pager.last'), 'attr') ?>"><span aria-hidden="true">&raquo;&raquo;</span></a></li>
+        <?php else : ?>
+            <li class="page-item disabled"><span class="page-link" aria-hidden="true">&raquo;</span></li>
+            <li class="page-item disabled"><span class="page-link" aria-hidden="true">&raquo;&raquo;</span></li>
+        <?php endif ?>
+    </ul>
 </nav>
