@@ -4,7 +4,10 @@ Disallow: /admin
 Disallow: /home/
 Disallow: /account/
 Disallow: /gemini/
+Disallow: /openrouter/
+Disallow: /ollama/
 Disallow: /crypto/
 Disallow: /payment/
+Disallow: /amazon/
 
 Sitemap: https://afrikenkid.com/sitemap.xml
