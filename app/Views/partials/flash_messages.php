@@ -22,22 +22,29 @@ $alert_types = [
 ];
 
 $alert_icons = [
-    'success' => '<i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>',
-    'error'   => '<i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>',
-    'errors'  => '<i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>',
-    'alert'   => '<i class="bi bi-exclamation-circle-fill me-2" aria-hidden="true"></i>',
-    'warning' => '<i class="bi bi-exclamation-circle-fill me-2" aria-hidden="true"></i>',
-    'info'    => '<i class="bi bi-info-circle-fill me-2" aria-hidden="true"></i>',
+    'success' => 'bi-check-circle-fill',
+    'error'   => 'bi-exclamation-triangle-fill',
+    'errors'  => 'bi-exclamation-triangle-fill',
+    'alert'   => 'bi-exclamation-circle-fill',
+    'warning' => 'bi-exclamation-circle-fill',
+    'info'    => 'bi-info-circle-fill',
 ];
 
 foreach ($flash_data as $key => $data):
     if ($data):
-        $message = is_array($data) ? implode('<br>', array_map(static fn($item): string => esc((string)$item, 'html'), $data)) : esc((string)$data, 'html');
 ?>
-        <div class="alert <?= esc($alert_types[$key], 'attr') ?> alert-dismissible fade show d-flex align-items-center shadow-sm" role="alert">
-            <?= $alert_icons[$key] ?>
+        <div class="alert <?= esc($alert_types[$key], 'attr') ?> alert-dismissible fade show d-flex align-items-start gap-2 shadow-sm" role="alert">
+            <i class="bi <?= esc($alert_icons[$key], 'attr') ?> flex-shrink-0 mt-1" aria-hidden="true"></i>
             <div class="flex-grow-1">
-                <?= $message ?>
+                <?php if (is_array($data)): ?>
+                    <ul class="mb-0 ps-3">
+                        <?php foreach ($data as $item): ?>
+                            <li><?= esc((string) $item) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php else: ?>
+                    <?= esc((string) $data) ?>
+                <?php endif; ?>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>

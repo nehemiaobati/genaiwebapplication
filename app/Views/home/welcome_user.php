@@ -19,131 +19,145 @@
 <?= $this->extend('layouts/default') ?>
 
 <?= $this->section('content') ?>
-<style>
-    .hover-effect {
-        transition: transform 0.2s ease-in-out;
-    }
+<section class="py-4">
+    <div class="container">
+        <?php if (isset($balance) && (float) $balance < 50): ?>
+            <div class="alert alert-warning d-flex align-items-start gap-3 mb-4" role="alert">
+                <i class="bi bi-exclamation-triangle-fill fs-4 flex-shrink-0" aria-hidden="true"></i>
+                <div>
+                    <h2 class="h6 alert-heading fw-bold mb-1">Your Balance is Low</h2>
+                    <p class="small mb-0">Don't let your creative flow be interrupted. Top up your account to continue using our services.</p>
+                </div>
+            </div>
+        <?php endif; ?>
 
-    .hover-effect:hover {
-        transform: translateY(-5px);
-    }
-</style>
+        <div class="mb-4">
+            <h1 class="h4 fs-4 fw-bold mb-1">Welcome back, <span class="text-primary"><?= esc($username) ?></span>!</h1>
+            <p class="text-body-secondary small mb-0">Your digital toolkit is ready. What will you create today?</p>
+        </div>
 
-<div class="container my-5">
+        <div class="row g-4">
+            <!-- AI Studio (Gemini) -->
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="card h-100 bg-body-tertiary border shadow-sm">
+                    <div class="card-body p-4 vstack gap-3">
+                        <div class="hstack gap-3 align-items-center">
+                            <div class="rounded-3 bg-primary-subtle text-primary-emphasis p-2 fs-4">
+                                <i class="bi bi-stars" aria-hidden="true"></i>
+                            </div>
+                            <div class="vstack gap-1 overflow-hidden">
+                                <h2 class="h5 fw-bold mb-0 text-truncate">Gemini AI Studio</h2>
+                                <span class="small text-body-secondary">Multimodal Studio</span>
+                            </div>
+                            <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle ms-auto">Enterprise</span>
+                        </div>
+                        <p class="text-body-secondary small mb-0">Your creative co-pilot for writing, <strong>image generation</strong>, <strong>video generation</strong>, and multimodal document analysis.</p>
 
-    <?php if (isset($balance) && (float)$balance < 50): ?>
-        <div class="alert alert-warning d-flex align-items-center" role="alert">
-            <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
-            <div>
-                <h5 class="alert-heading fw-bold">Your Balance is Low!</h5>
-                <p class="mb-0">Don't let your creative flow be interrupted. Top up your account to continue using our services.</p>
+                        <div class="p-3 bg-body rounded-3 border hstack gap-2 align-items-start">
+                            <div class="flex-grow-1 overflow-hidden">
+                                <span class="d-block text-body-secondary small fw-medium mb-1">Try this prompt:</span>
+                                <p class="mb-0 small fst-italic text-truncate" id="promptText">"Write a short marketing email for a new coffee shop in Nairobi."</p>
+                            </div>
+                            <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" data-copy-text="Write a short marketing email for a new coffee shop in Nairobi." aria-label="Copy sample prompt" data-bs-toggle="tooltip" data-bs-title="Copy prompt">
+                                <i class="bi bi-clipboard" aria-hidden="true"></i>
+                            </button>
+                        </div>
+
+                        <div class="hstack gap-2 justify-content-end mt-auto pt-2">
+                            <a href="<?= url_to('gemini.index') ?>" class="btn btn-primary btn-sm px-3">Launch Studio</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Multi-Model Hub (OpenRouter) -->
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="card h-100 bg-body-tertiary border shadow-sm">
+                    <div class="card-body p-4 vstack gap-3">
+                        <div class="hstack gap-3 align-items-center">
+                            <div class="rounded-3 bg-primary-subtle text-primary-emphasis p-2 fs-4">
+                                <i class="bi bi-diagram-3-fill" aria-hidden="true"></i>
+                            </div>
+                            <div class="vstack gap-1 overflow-hidden">
+                                <h2 class="h5 fw-bold mb-0 text-truncate">OpenRouter Hub</h2>
+                                <span class="small text-body-secondary">Model Aggregator</span>
+                            </div>
+                            <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle ms-auto">100+ Models</span>
+                        </div>
+                        <p class="text-body-secondary small mb-0">Access over 100 frontier and open-source models through OpenRouter. Includes free models.</p>
+                        <div class="hstack gap-2 justify-content-end mt-auto pt-2">
+                            <a href="<?= url_to('openrouter.index') ?>" class="btn btn-primary btn-sm px-3">Explore Models</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Private Workspace (Ollama) -->
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="card h-100 bg-body-tertiary border shadow-sm">
+                    <div class="card-body p-4 vstack gap-3">
+                        <div class="hstack gap-3 align-items-center">
+                            <div class="rounded-3 bg-primary-subtle text-primary-emphasis p-2 fs-4">
+                                <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+                            </div>
+                            <div class="vstack gap-1 overflow-hidden">
+                                <h2 class="h5 fw-bold mb-0 text-truncate">Ollama Private LLM</h2>
+                                <span class="small text-body-secondary">Local Inference</span>
+                            </div>
+                            <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle ms-auto">Private</span>
+                        </div>
+                        <p class="text-body-secondary small mb-0">Local inference with absolute data privacy and low latency.</p>
+                        <div class="hstack gap-2 justify-content-end mt-auto pt-2">
+                            <a href="<?= url_to('ollama.index') ?>" class="btn btn-primary btn-sm px-3">Launch Ollama</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Blockchain Explorer -->
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="card h-100 bg-body-tertiary border shadow-sm">
+                    <div class="card-body p-4 vstack gap-3">
+                        <div class="hstack gap-3 align-items-center">
+                            <div class="rounded-3 bg-primary-subtle text-primary-emphasis p-2 fs-4">
+                                <i class="bi bi-shield-check" aria-hidden="true"></i>
+                            </div>
+                            <div class="vstack gap-1 overflow-hidden">
+                                <h2 class="h5 fw-bold mb-0 text-truncate">Blockchain Explorer</h2>
+                                <span class="small text-body-secondary">BTC &amp; LTC Audit</span>
+                            </div>
+                        </div>
+                        <p class="text-body-secondary small mb-0">Get instant, real-time balance and transaction verification for public Bitcoin and Litecoin addresses.</p>
+                        <div class="hstack gap-2 justify-content-end mt-auto pt-2">
+                            <a href="<?= url_to('crypto.index') ?>" class="btn btn-outline-secondary btn-sm px-3">Run Query</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Quick Actions & Balance -->
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="card h-100 bg-body-tertiary border shadow-sm">
+                    <div class="card-body p-4 vstack gap-3">
+                        <div class="hstack gap-3 align-items-center">
+                            <div class="rounded-3 bg-primary-subtle text-primary-emphasis p-2 fs-4">
+                                <i class="bi bi-wallet2" aria-hidden="true"></i>
+                            </div>
+                            <div class="vstack gap-1 overflow-hidden">
+                                <h2 class="h5 fw-bold mb-0 text-truncate">Account &amp; Balance</h2>
+                                <span class="small text-body-secondary">Available Credits</span>
+                            </div>
+                            <span class="ms-auto fw-bold text-primary">Ksh. <?= esc(number_format((float) ($balance ?? 0), 2)) ?></span>
+                        </div>
+                        <p class="text-body-secondary small mb-0">Manage your credit balance and inspect your full Paystack payment history.</p>
+                        <div class="hstack gap-2 justify-content-end mt-auto pt-2">
+                            <a href="<?= url_to('account.index') ?>" class="btn btn-outline-secondary btn-sm">History</a>
+                            <a href="<?= url_to('payment.index') ?>" class="btn btn-primary btn-sm">Top Up</a>
+                        </div>
+                    </div>
+                </article>
             </div>
         </div>
-    <?php endif; ?>
-
-    <div class="text-center mt-4 mb-5">
-        <h1 class="fw-bold">Welcome back, <span class="text-primary"><?= esc($username) ?>!</span></h1>
-        <p class="lead text-muted">Your digital toolkit is ready. What will you create today?</p>
     </div>
-
-    <!-- Main Dashboard Grid -->
-    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-
-        <!-- AI Studio (Gemini) -->
-        <div class="col">
-            <div class="card h-100 border-0 shadow-sm hover-effect">
-                <div class="card-body p-4 d-flex flex-column">
-                    <div class="fs-1 text-primary mb-3"><i class="bi bi-stars"></i></div>
-                    <h4 class="fw-bold text-body-emphasis">Gemini AI Studio <span class="badge bg-success-subtle text-success-emphasis fs-6 ms-2">Enterprise</span></h4>
-                    <p class="text-body-secondary">Your creative co-pilot for writing, <strong>image generation</strong>, <strong>video generation</strong>, and multimodal document analysis.</p>
-
-                    <!-- Simplified Prompt Suggestion -->
-                    <div class="p-3 bg-body-tertiary rounded mb-3 border border-dashed position-relative">
-                        <small class="d-block text-body-secondary fw-medium mb-1">Try this prompt:</small>
-                        <p class="mb-0 fst-italic me-4" id="promptText">"Write a short marketing email for a new coffee shop in Nairobi."</p>
-                        <button class="btn btn-sm btn-link position-absolute top-50 end-0 translate-middle-y text-decoration-none"
-                            onclick="copyPrompt()" title="Copy prompt">
-                            <i class="bi bi-clipboard" id="copyIcon"></i>
-                        </button>
-                    </div>
-
-                    <a href="<?= url_to('gemini.index') ?>" class="btn btn-primary mt-auto">Launch Studio <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Multi-Model Hub (OpenRouter) -->
-        <div class="col">
-            <div class="card h-100 border-0 shadow-sm hover-effect">
-                <div class="card-body p-4 d-flex flex-column">
-                    <div class="fs-1 text-info mb-3"><i class="bi bi-diagram-3-fill"></i></div>
-                    <h4 class="fw-bold text-body-emphasis">OpenRouter Hub <span class="badge bg-info-subtle text-info-emphasis fs-6 ms-2">100+ Models</span></h4>
-                    <p class="text-body-secondary">Access over 100 frontier and open-source models through OpenRouter. Includes free models.</p>
-                    <a href="<?= url_to('openrouter.index') ?>" class="btn btn-info text-white mt-auto">Explore Models <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Private Workspace (Ollama) -->
-        <div class="col">
-            <div class="card h-100 border-0 shadow-sm hover-effect">
-                <div class="card-body p-4 d-flex flex-column">
-                    <div class="fs-1 text-success mb-3"><i class="bi bi-shield-lock-fill"></i></div>
-                    <h4 class="fw-bold text-body-emphasis">Ollama Private LLM <span class="badge bg-success-subtle text-success-emphasis fs-6 ms-2">Private</span></h4>
-                    <p class="text-body-secondary">Local inference with absolute data privacy and low latency.</p>
-                    <a href="<?= url_to('ollama.index') ?>" class="btn btn-success mt-auto">Launch Ollama <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Blockchain Explorer -->
-        <div class="col">
-            <div class="card h-100 border-0 shadow-sm hover-effect">
-                <div class="card-body p-4 d-flex flex-column">
-                    <div class="fs-1 text-primary mb-3"><i class="bi bi-shield-check"></i></div>
-                    <h4 class="fw-bold text-body-emphasis">Blockchain Explorer</h4>
-                    <p class="text-body-secondary">Get instant, real-time balance and transaction verification for public Bitcoin and Litecoin addresses.</p>
-                    <a href="<?= url_to('crypto.index') ?>" class="btn btn-outline-primary mt-auto">Run Query <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Quick Actions & Balance -->
-        <div class="col">
-            <div class="card h-100 border-0 shadow-sm hover-effect">
-                <div class="card-body p-4 d-flex flex-column">
-                    <div class="fs-1 text-primary mb-3"><i class="bi bi-wallet2"></i></div>
-                    <h4 class="fw-bold text-body-emphasis">Account & Balance</h4>
-                    <div class="text-center my-3">
-                        <p class="text-body-secondary text-uppercase small mb-1">Available Credits</p>
-                        <div class="fs-1 fw-bold text-success lh-1">Ksh. <?= esc(number_format((float)($balance ?? 0), 2)) ?></div>
-                    </div>
-                    <div class="d-grid gap-2 mt-auto">
-                        <a href="<?= url_to('payment.index') ?>" class="btn btn-success"><i class="bi bi-plus-circle me-1"></i> Top Up Credits</a>
-                        <a href="<?= url_to('account.index') ?>" class="btn btn-outline-secondary"><i class="bi bi-receipt me-1"></i> View Account History</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-</div>
-
-<?= $this->section('scripts') ?>
-<script>
-    function copyPrompt() {
-        const text = document.getElementById('promptText').innerText.replace(/^"|"$/g, '');
-        const icon = document.getElementById('copyIcon');
-
-        navigator.clipboard.writeText(text).then(() => {
-            icon.classList.replace('bi-clipboard', 'bi-check-lg');
-            icon.classList.add('text-success');
-            setTimeout(() => {
-                icon.classList.replace('bi-check-lg', 'bi-clipboard');
-                icon.classList.remove('text-success');
-            }, 2000);
-        });
-    }
-</script>
-<?= $this->endSection() ?>
+</section>
 <?= $this->endSection() ?>

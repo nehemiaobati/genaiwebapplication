@@ -5,35 +5,56 @@
  * @var string $canonicalUrl
  * @var string $robotsTag
  */
+$errors = session()->getFlashdata('errors') ?? [];
 ?>
 <?= $this->extend('layouts/default') ?>
 
 <?= $this->section('content') ?>
-<div class="container my-5">
-    <div class="row justify-content-center">
-        <div class="col-md-6 col-lg-5">
-            <div class="card blueprint-card">
-                <div class="card-body p-4 p-md-5">
-                    <div class="text-center mb-4">
-                        <i class="bi bi-key-fill text-primary" style="font-size: 3rem;"></i>
-                        <h3 class="fw-bold mt-3">Forgot Your Password?</h3>
-                        <p class="text-muted">No problem. Enter your email, and we'll send a secure link to reset it.</p>
-                    </div>
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div class="card bg-body-tertiary border shadow-sm">
+                    <div class="card-body p-4 p-md-5">
+                        <div class="text-center mb-4">
+                            <i class="bi bi-key-fill text-primary fs-1" aria-hidden="true"></i>
+                            <h1 class="h3 fw-bold mt-3 mb-2">Forgot Your Password?</h1>
+                            <p class="small text-body-secondary mb-0">No problem. Enter your email, and we'll send a secure link to reset it.</p>
+                        </div>
 
-                    <form action="<?= url_to('auth.send_reset_link') ?>" method="post">
-                        <?= csrf_field() ?>
-                        <div class="form-floating mb-4">
-                            <input type="email" class="form-control" id="email" name="email" placeholder="name@example.com" value="<?= old('email') ?>" autocomplete="email" required>
-                            <label for="email">Email Address</label>
-                        </div>
-                        <div class="d-grid">
-                            <button type="submit" id="forgotPasswordSubmit" class="btn btn-primary btn-lg fw-bold">Send Reset Link</button>
-                        </div>
-                    </form>
-                    <p class="mt-4 text-center">Remember your password? <a href="<?= url_to('login') ?>">Sign In</a></p>
+                        <form id="forgotPasswordForm" action="<?= url_to('auth.send_reset_link') ?>" method="post" class="vstack gap-3" novalidate>
+                            <?= csrf_field() ?>
+                            <div class="form-floating">
+                                <input type="email" class="form-control focus-ring <?= isset($errors['email']) ? 'is-invalid' : '' ?>" id="email" name="email" placeholder="name@example.com" value="<?= esc(old('email') ?? '', 'attr') ?>" autocomplete="email" required>
+                                <label for="email">Email Address</label>
+                                <div class="invalid-feedback"><?= esc($errors['email'] ?? 'Please enter a valid email address.') ?></div>
+                            </div>
+                            <div class="hstack gap-2 justify-content-end mt-2">
+                                <a href="<?= url_to('login') ?>" class="btn btn-outline-secondary">Sign In</a>
+                                <button type="submit" id="forgotPasswordSubmit" class="btn btn-primary" data-loading-btn>Send Reset Link</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
+</section>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script defer>
+    document.addEventListener('DOMContentLoaded', () => {
+        const form = document.getElementById('forgotPasswordForm');
+        if (form instanceof HTMLFormElement) {
+            form.addEventListener('submit', (e) => {
+                if (!form.checkValidity()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            });
+        }
+    });
+</script>
 <?= $this->endSection() ?>

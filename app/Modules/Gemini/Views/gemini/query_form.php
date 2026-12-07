@@ -26,564 +26,45 @@ $stream_output_enabled = $stream_output_enabled ?? false;
 ?>
 <?= $this->extend('layouts/default') ?>
 
+<?= $this->section('minimal_chrome') ?>1<?= $this->endSection() ?>
+
 <?= $this->section('styles') ?>
-<!-- External Styles -->
 <link rel="stylesheet" href="<?= base_url('assets/highlight/styles/atom-one-dark.min.css') ?>">
-
-<style>
-    /* 
-    |--------------------------------------------------------------------------
-    | AI Studio Implementation - Internal Styles
-    |--------------------------------------------------------------------------
-    */
-
-    :root {
-        --gemini-header-height: 60px;
-        --gemini-sidebar-width: 350px;
-        --gemini-code-bg: #282c34;
-        --gemini-z-header: 1020;
-        --gemini-z-sidebar: 1050;
-        --gemini-z-overlay: 1040;
-        --gemini-timing: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    /* =========================================
-       1. Global Layout Overrides
-       ========================================= */
-    #mainNavbar,
-    .footer,
-    .container.my-4 {
-        display: none !important;
-    }
-
-    body {
-        overflow: hidden;
-        padding: 0 !important;
-        background-color: var(--bs-body-bg);
-    }
-
-    @media (max-width: 991.98px) {
-        body {
-            overflow: auto;
-            /* Allow scroll on mobile for keyboard */
-        }
-    }
-
-    /* =========================================
-       2. Main Layout Container
-       ========================================= */
-    .gemini-view-container {
-        position: fixed;
-        inset: 0;
-        height: 100vh;
-        /* Fallback */
-        height: 100dvh;
-        width: 100vw;
-        display: flex;
-        overflow: hidden;
-        z-index: 1000;
-        background-color: var(--bs-body-bg);
-    }
-
-    .gemini-main {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        position: relative;
-        min-width: 0;
-        overflow: hidden;
-    }
-
-    /* =========================================
-       3. Header
-       ========================================= */
-    .gemini-header {
-        position: sticky;
-        top: 0;
-        z-index: var(--gemini-z-header);
-        background: var(--bs-body-bg);
-        border-bottom: 1px solid var(--bs-border-color);
-        padding: 0.5rem 1.5rem;
-        height: var(--gemini-header-height);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    /* =========================================
-       4. Sidebar
-       ========================================= */
-    .gemini-sidebar {
-        width: var(--gemini-sidebar-width);
-        border-left: 1px solid var(--bs-border-color);
-        background: var(--bs-tertiary-bg);
-        overflow-y: auto;
-        height: 100%;
-        padding: 1.5rem;
-        transition: transform 0.3s ease, margin-right 0.3s ease;
-    }
-
-    .gemini-sidebar.collapse:not(.show) {
-        display: none;
-    }
-
-    @media (max-width: 991.98px) {
-        .gemini-sidebar {
-            position: fixed;
-            right: 0;
-            top: 0;
-            bottom: 0;
-            z-index: var(--gemini-z-sidebar);
-            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
-        }
-    }
-
-    /* =========================================
-       5. Content Areas
-       ========================================= */
-    .gemini-response-area {
-        flex: 1;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        /* Smooth iOS scrolling */
-        padding: 2rem;
-        scroll-behavior: smooth;
-        min-height: 0;
-    }
-
-    .gemini-prompt-area {
-        width: 100%;
-        background: var(--bs-body-bg);
-        border-top: 1px solid var(--bs-border-color);
-        padding: 1rem 1.5rem calc(1rem + env(safe-area-inset-bottom));
-        z-index: 10;
-        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
-    }
-
-    /* =========================================
-       6. Components
-       ========================================= */
-
-    /* Custom Toggles */
-    .form-switch .form-check-input {
-        transition: background-color var(--gemini-timing), border-color var(--gemini-timing), transform 0.2s ease-in-out;
-    }
-
-    .form-switch .form-check-input:active {
-        transform: scale(0.9);
-    }
-
-    /* Custom Tabs */
-    .nav-pills.gemini-tabs .nav-link {
-        transition: all var(--gemini-timing);
-        position: relative;
-        overflow: hidden;
-    }
-
-    .nav-pills.gemini-tabs .nav-link::after {
-        content: '';
-        position: absolute;
-        bottom: 0;
-        left: 50%;
-        width: 0;
-        height: 2px;
-        background-color: var(--bs-primary);
-        transition: width var(--gemini-timing), left var(--gemini-timing);
-    }
-
-    .nav-pills.gemini-tabs .nav-link.active {
-        background-color: transparent !important;
-        color: var(--bs-primary) !important;
-        font-weight: 600;
-    }
-
-    .nav-pills.gemini-tabs .nav-link.active::after {
-        width: 100%;
-        left: 0;
-    }
-
-    /* Textarea */
-    .prompt-textarea {
-        resize: none;
-        overflow-y: hidden;
-        min-height: 40px;
-        max-height: 120px;
-        border-radius: 1.5rem;
-        padding: 0.6rem 1rem;
-        line-height: 1.5;
-        transition: border-color 0.2s;
-    }
-
-    .prompt-textarea:focus {
-        box-shadow: none;
-        border-color: var(--bs-primary);
-    }
-
-    /* Model Cards */
-    .model-card {
-        cursor: pointer;
-        transition: 0.2s;
-        border: 2px solid transparent;
-        background-color: var(--bs-body-bg);
-    }
-
-    .model-card:hover {
-        border-color: var(--bs-primary);
-        transform: translateY(-2px);
-    }
-
-    .model-card.active {
-        border-color: var(--bs-primary);
-        background-color: var(--bs-primary-bg-subtle);
-    }
-
-    /* File Chips */
-    #upload-list-wrapper {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        max-height: 100px;
-        overflow-y: auto;
-        margin-bottom: 0.5rem;
-    }
-
-    .file-chip {
-        display: flex;
-        align-items: center;
-        background: var(--bs-body-bg);
-        border: 1px solid var(--bs-border-color);
-        border-radius: 6px;
-        padding: 4px 8px;
-        font-size: 0.85rem;
-        max-width: 220px;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    }
-
-    .file-chip .file-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        margin-right: 8px;
-        max-width: 150px;
-    }
-
-    .file-chip .progress-ring {
-        width: 16px;
-        height: 16px;
-        margin-right: 8px;
-        border: 2px solid var(--bs-secondary-bg);
-        border-top: 2px solid var(--bs-primary);
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-    }
-
-    @keyframes spin {
-        0% {
-            transform: rotate(0deg);
-        }
-
-        100% {
-            transform: rotate(360deg);
-        }
-    }
-
-    /* Code Blocks */
-    pre {
-        background: var(--gemini-code-bg);
-        color: #fff;
-        padding: 1rem;
-        border-radius: 5px;
-        position: relative;
-        margin-top: 1rem;
-    }
-
-    .copy-code-btn {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        opacity: 0;
-        transition: all 0.2s ease;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        backdrop-filter: blur(5px);
-        background: rgba(0, 0, 0, 0.2) !important;
-        font-size: 0.85rem;
-        padding: 0.25rem 0.5rem;
-        z-index: 5;
-    }
-
-    pre:hover .copy-code-btn {
-        opacity: 1;
-    }
-
-    .copy-code-btn:hover {
-        background: rgba(0, 0, 0, 0.4) !important;
-        border-color: rgba(255, 255, 255, 0.5);
-        transform: translateY(-1px);
-    }
-
-    .copy-code-btn.copied {
-        background: rgba(40, 167, 69, 0.8) !important;
-        border-color: rgba(40, 167, 69, 1);
-    }
-
-    /* Media Output */
-    .media-output-container {
-        background-color: var(--bs-tertiary-bg);
-        border-radius: 0.5rem;
-        padding: 1.5rem;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        min-height: 300px;
-        position: relative;
-    }
-
-    .generated-media-item {
-        max-height: 500px;
-        width: auto;
-        max-width: 100%;
-        object-fit: contain;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        border-radius: 4px;
-    }
-
-    .video-wrapper {
-        width: 100%;
-        max-width: 800px;
-        aspect-ratio: 16/9;
-        background: #000;
-        border-radius: 4px;
-        overflow: hidden;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    }
-
-    .polling-pulse {
-        animation: pulse-border 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
-
-    @keyframes pulse-border {
-
-        0%,
-        100% {
-            border-color: var(--bs-primary);
-            box-shadow: 0 0 0 0 rgba(13, 110, 253, 0.5);
-        }
-
-        50% {
-            border-color: var(--bs-info);
-            box-shadow: 0 0 0 8px rgba(13, 110, 253, 0);
-        }
-    }
-
-    /* Thinking State Skeletons */
-    .thinking-skeleton-pulse {
-        animation: thinking-shimmer 2s infinite linear;
-        background: linear-gradient(90deg,
-                var(--bs-tertiary-bg) 0%,
-                var(--bs-secondary-bg) 50%,
-                var(--bs-tertiary-bg) 100%);
-        background-size: 200% 100%;
-        border-radius: 4px;
-        height: 1.2em;
-        margin-bottom: 0.5rem;
-    }
-
-    @keyframes thinking-shimmer {
-        0% {
-            background-position: -200% 0;
-        }
-
-        100% {
-            background-position: 200% 0;
-        }
-    }
-
-    /* Memory Stream */
-    .memory-item {
-        font-size: 0.9rem;
-        border-left: 3px solid transparent;
-        transition: all 0.2s;
-        cursor: default;
-        background-color: var(--bs-body-bg);
-    }
-
-    .memory-item:hover {
-        background-color: var(--bs-tertiary-bg);
-    }
-
-    .memory-item.active-context {
-        border-left-color: var(--bs-warning);
-        background-color: rgba(255, 193, 7, 0.1) !important;
-        border-radius: 4px;
-    }
-
-    .memory-date-header {
-        font-size: 0.75rem;
-        font-weight: bold;
-        text-transform: uppercase;
-        color: var(--bs-secondary);
-        margin-top: 1rem;
-        margin-bottom: 0.5rem;
-        position: sticky;
-        top: 0;
-        background: var(--bs-body-bg);
-        z-index: 5;
-        padding-top: 4px;
-        padding-bottom: 4px;
-    }
-
-    .delete-memory-btn {
-        opacity: 0;
-        transition: opacity 0.2s;
-    }
-
-    .memory-item:hover .delete-memory-btn {
-        opacity: 1;
-    }
-
-    /* Thinking Blocks */
-    .thinking-block {
-        background-color: rgba(255, 255, 255, 0.05);
-        /* Adaptive in dark mode via BS vars usually, but hardcoded here for contrast on code-bg if mixed */
-        border-radius: 4px;
-        transition: all 0.2s;
-        border: 1px solid var(--bs-border-color);
-    }
-
-    [data-bs-theme="light"] .thinking-block {
-        background-color: var(--bs-tertiary-bg);
-    }
-
-    .thinking-block[open] {
-        background-color: rgba(255, 255, 255, 0.1);
-    }
-
-    [data-bs-theme="light"] .thinking-block[open] {
-        background-color: var(--bs-secondary-bg);
-    }
-
-    /* Results Card */
-    #results-card {
-        overflow: visible;
-        border-radius: var(--bs-border-radius);
-    }
-
-    #results-card .card-header {
-        border-top-left-radius: calc(var(--bs-border-radius) - 1px);
-        border-top-right-radius: calc(var(--bs-border-radius) - 1px);
-    }
-
-    #results-card .card-footer {
-        border-bottom-left-radius: calc(var(--bs-border-radius) - 1px);
-        border-bottom-right-radius: calc(var(--bs-border-radius) - 1px);
-    }
-
-    .thinking-content {
-        white-space: pre-wrap;
-        font-family: var(--bs-font-monospace);
-        font-size: 0.85rem;
-        color: var(--bs-secondary-color);
-    }
-
-    /* Background Job Badge */
-    .job-badge {
-        font-size: 0.75rem;
-        padding: 4px 12px;
-        border-radius: 20px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        cursor: pointer;
-        border: 1px solid transparent;
-        max-width: 200px;
-    }
-
-    .job-badge.pending {
-        background: var(--bs-primary-bg-subtle);
-        color: var(--bs-primary);
-        border-color: var(--bs-primary-border-subtle);
-    }
-
-    .job-badge.completed {
-        background: var(--bs-success-bg-subtle);
-        color: var(--bs-success);
-        border-color: var(--bs-success-border-subtle);
-        animation: badge-pulse 2s infinite;
-    }
-
-    @keyframes badge-pulse {
-        0% {
-            transform: scale(1);
-            box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.4);
-        }
-
-        70% {
-            transform: scale(1.05);
-            box-shadow: 0 0 0 10px rgba(25, 135, 84, 0);
-        }
-
-        100% {
-            transform: scale(1);
-            box-shadow: 0 0 0 0 rgba(25, 135, 84, 0);
-        }
-    }
-
-    /* Prompt Input Styles */
-    .prompt-input-wrapper {
-        position: relative;
-    }
-
-    /* Adjust TinyMCE for floating labels */
-    .tox-tinymce {
-        border: none !important;
-        background: transparent !important;
-    }
-
-    .tox .tox-edit-area__iframe {
-        background: transparent !important;
-    }
-</style>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<div class="gemini-view-container">
-
-    <!-- Main Content Area -->
-    <main class="gemini-main">
-        <!-- Header -->
-        <header class="gemini-header">
-            <div class="d-flex align-items-center gap-3">
-                <a href="<?= url_to('home') ?>" class="d-flex align-items-center gap-2 text-decoration-none text-reset">
-                    <i class="bi bi-stars text-primary fs-4"></i>
-                    <span class="fw-bold fs-5">AI Studio</span>
+<div class="d-flex vh-100 overflow-hidden bg-body">
+    <!-- Main Studio Column -->
+    <div class="d-flex flex-column flex-grow-1 min-w-0 h-100">
+        <!-- Studio Header -->
+        <header class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-body">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <a href="<?= url_to('home') ?>" class="d-flex align-items-center gap-2 text-decoration-none text-body">
+                    <i class="bi bi-stars text-primary fs-4" aria-hidden="true"></i>
+                    <h1 class="h4 fs-4 fw-bold mb-0 text-truncate">AI Studio</h1>
                 </a>
-
-                <!-- Background Job Indicator -->
                 <div id="background-job-container"></div>
             </div>
 
-            <div class="d-flex gap-2">
-                <button class="btn btn-outline-secondary btn-sm theme-toggle" id="themeToggleBtn" title="Toggle Theme">
-                    <i class="bi bi-circle-half"></i>
+            <div class="hstack gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center" data-theme-toggle aria-pressed="false" aria-label="Toggle color theme" data-bs-toggle="tooltip" data-bs-title="Toggle color theme">
+                    <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
                 </button>
-                <button class="btn btn-outline-secondary btn-sm" id="sidebarToggleBtn" data-bs-toggle="collapse" data-bs-target="#geminiSidebar">
-                    <i class="bi bi-layout-sidebar-reverse"></i> Settings
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="sidebarToggleBtn" data-bs-toggle="collapse" data-bs-target="#geminiSidebar" aria-expanded="true" aria-controls="geminiSidebar">
+                    <i class="bi bi-layout-sidebar-reverse me-1" aria-hidden="true"></i> Settings
                 </button>
             </div>
         </header>
 
         <!-- Chat / Response Area -->
-        <div class="gemini-response-area" id="response-area-wrapper">
+        <div class="flex-grow-1 overflow-auto p-3 p-md-4" id="response-area-wrapper">
             <div id="flash-messages-container"><?= view('App\Views\partials\flash_messages') ?></div>
 
             <!-- Audio Player (Conditional) -->
             <div id="audio-player-container">
                 <?php if (session()->getFlashdata('audio_url')): ?>
-                    <div class="alert alert-info d-flex align-items-center mb-4">
-                        <i class="bi bi-volume-up-fill fs-4 me-3"></i>
+                    <div class="bg-body-tertiary border rounded-3 p-3 d-flex align-items-center gap-3 mb-4">
+                        <i class="bi bi-volume-up-fill fs-4 text-primary" aria-hidden="true"></i>
                         <audio controls autoplay class="w-100">
                             <source src="<?= url_to('gemini.serve_audio', session()->getFlashdata('audio_url')) ?>" type="audio/mpeg">
                             <source src="<?= url_to('gemini.serve_audio', session()->getFlashdata('audio_url')) ?>" type="audio/wav">
@@ -595,105 +76,90 @@ $stream_output_enabled = $stream_output_enabled ?? false;
 
             <!-- Results or Empty State -->
             <?php if ($result = session()->getFlashdata('result')): ?>
-                <div class="card blueprint-card shadow-sm border-primary" id="results-card">
+                <article class="card bg-body-tertiary border shadow-sm" id="results-card">
                     <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                        <span class="fw-bold"><i class="bi bi-stars me-2"></i>Studio Output</span>
-                        <!-- Toolbar -->
-                        <div class="d-flex gap-2">
-                            <div class="btn-group" role="group">
-                                <button class="btn btn-sm btn-light copy-btn" id="copyFullResponseBtn" data-format="text">
-                                    <i class="bi bi-clipboard me-1"></i> Copy
-                                </button>
-                                <button type="button" class="btn btn-sm btn-light dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown">
-                                    <span class="visually-hidden">Toggle</span>
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li>
-                                        <h6 class="dropdown-header"><i class="bi bi-clipboard me-1"></i> Copy As</h6>
-                                    </li>
-                                    <li><a class="dropdown-item copy-format-action" href="#" data-format="text">Plain Text</a></li>
-                                    <li><a class="dropdown-item copy-format-action" href="#" data-format="markdown">Markdown</a></li>
-                                    <li><a class="dropdown-item copy-format-action" href="#" data-format="html">HTML</a></li>
-                                    <li>
-                                        <hr class="dropdown-divider">
-                                    </li>
-                                    <li>
-                                        <h6 class="dropdown-header"><i class="bi bi-download me-1"></i> Export As</h6>
-                                    </li>
-                                    <li><a class="dropdown-item download-action" href="#" data-format="pdf">PDF Document</a></li>
-                                    <li><a class="dropdown-item download-action" href="#" data-format="docx">Word Document</a></li>
-                                </ul>
-                            </div>
+                        <span class="fw-bold"><i class="bi bi-stars me-2" aria-hidden="true"></i>Studio Output</span>
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-sm btn-light" id="copyFullResponseBtn" data-format="text">
+                                <i class="bi bi-clipboard me-1" aria-hidden="true"></i> Copy
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More export options">
+                                <span class="visually-hidden">Toggle</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-lg">
+                                <li><h6 class="dropdown-header"><i class="bi bi-clipboard me-1" aria-hidden="true"></i> Copy As</h6></li>
+                                <li><a class="dropdown-item copy-format-action" href="#" data-format="text">Plain Text</a></li>
+                                <li><a class="dropdown-item copy-format-action" href="#" data-format="markdown">Markdown</a></li>
+                                <li><a class="dropdown-item copy-format-action" href="#" data-format="html">HTML</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><h6 class="dropdown-header"><i class="bi bi-download me-1" aria-hidden="true"></i> Export As</h6></li>
+                                <li><a class="dropdown-item download-action" href="#" data-format="pdf">PDF Document</a></li>
+                                <li><a class="dropdown-item download-action" href="#" data-format="docx">Word Document</a></li>
+                            </ul>
                         </div>
                     </div>
-                    <!-- Body -->
-                    <div class="card-body response-content" id="ai-response-body"><?= $result ?></div>
+                    <div class="card-body bg-body" id="ai-response-body"><?= $result ?></div>
                     <textarea id="raw-response" name="raw_response" class="d-none"><?= esc(session()->getFlashdata('raw_result')) ?></textarea>
                     <div class="card-footer bg-body border-top text-center py-2">
-                        <div class="d-inline-flex align-items-center justify-content-center gap-2 mb-1">
-                            <i class="bi bi-stars text-body-tertiary opacity-50"></i>
-                            <span class="text-body-tertiary small opacity-50" style="font-size: 0.75rem;">Generated by Google Gemini / Imagen / Veo</span>
+                        <div class="small text-body-secondary">
+                            <i class="bi bi-stars me-1" aria-hidden="true"></i> Generated by Google Gemini / Imagen / Veo
                         </div>
-                        <div class="text-center">
-                            <small class="text-muted opacity-75" style="font-size: 0.65rem;">AI may make mistakes. Verify important information.</small>
-                        </div>
+                        <div class="small text-body-secondary opacity-75">AI may make mistakes. Verify important information.</div>
                     </div>
-                </div>
+                </article>
             <?php else: ?>
-                <div class="text-center text-muted mt-5 pt-5" id="empty-state">
-                    <div class="display-1 text-body-tertiary mb-3"><i class="bi bi-lightbulb"></i></div>
-                    <h5>Start Creating</h5>
-                    <p>Enter your prompt below to generate text, images, videos, or code.</p>
+                <div class="text-center text-body-secondary mt-5 pt-5" id="empty-state">
+                    <div class="display-4 text-primary mb-3"><i class="bi bi-lightbulb" aria-hidden="true"></i></div>
+                    <h2 class="h5 fw-bold text-body mb-1">Start Creating</h2>
+                    <p class="small mb-0">Enter your prompt below to generate text, images, videos, or code.</p>
                 </div>
             <?php endif; ?>
         </div>
 
         <!-- Prompt Input Area -->
-        <div class="gemini-prompt-area">
+        <div class="border-top bg-body p-3">
             <form id="geminiForm" action="<?= url_to('gemini.generate') ?>" method="post" enctype="multipart/form-data">
                 <?= csrf_field() ?>
 
-                <!-- Mode Tabs -->
-                <ul class="nav nav-pills gemini-tabs nav-sm mb-2" id="generationTabs" role="tablist">
-                    <li class="nav-item">
-                        <button type="button" class="nav-link active py-2 px-3" data-bs-toggle="tab" data-type="text" data-model="gemini-2.5-flash">
-                            <i class="bi bi-chat-text me-2"></i>Text
+                <!-- Segmented Mode Tabs -->
+                <ul class="nav nav-pills bg-body-tertiary p-1 rounded-pill d-inline-flex mb-2" id="generationTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link active rounded-pill py-1 px-3" data-bs-toggle="tab" data-type="text" data-model="gemini-2.5-flash" role="tab">
+                            <i class="bi bi-chat-text me-1" aria-hidden="true"></i> Text
                         </button>
                     </li>
-                    <li class="nav-item">
-                        <button type="button" disabled class="nav-link py-2 px-3" data-bs-toggle="tab" data-type="image">
-                            <i class="bi bi-image me-2"></i>Image
+                    <li class="nav-item" role="presentation">
+                        <button type="button" disabled class="nav-link rounded-pill py-1 px-3 disabled opacity-50" data-bs-toggle="tab" data-type="image" role="tab" aria-disabled="true">
+                            <i class="bi bi-image me-1" aria-hidden="true"></i> Image
                         </button>
                     </li>
-                    <li class="nav-item">
-                        <button type="button" disabled class="nav-link py-2 px-3" data-bs-toggle="tab" data-type="video">
-                            <i class="bi bi-camera-video me-2"></i>Video
+                    <li class="nav-item" role="presentation">
+                        <button type="button" disabled class="nav-link rounded-pill py-1 px-3 disabled opacity-50" data-bs-toggle="tab" data-type="video" role="tab" aria-disabled="true">
+                            <i class="bi bi-camera-video me-1" aria-hidden="true"></i> Video
                         </button>
                     </li>
                 </ul>
 
                 <!-- Model Selection (Dynamic) -->
                 <div id="model-selection-area" class="mb-2 d-none">
-                    <!-- Image Models -->
                     <div id="image-models-grid" class="d-flex gap-2 d-none overflow-auto py-2">
                         <?php foreach ($mediaConfigs as $modelId => $config): ?>
                             <?php if (str_contains($config['type'], 'image')): ?>
-                                <div class="model-card card p-2" style="min-width: 120px;" data-model="<?= esc($modelId) ?>" data-type="image">
+                                <div class="model-card card bg-body-tertiary border p-2 flex-shrink-0" data-model="<?= esc($modelId, 'attr') ?>" data-type="image" role="button" tabindex="0">
                                     <div class="text-center small">
-                                        <i class="bi bi-image fs-5 text-primary"></i>
+                                        <i class="bi bi-image fs-5 text-primary" aria-hidden="true"></i>
                                         <div class="text-truncate mt-1"><?= esc($config['name']) ?></div>
                                     </div>
                                 </div>
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </div>
-                    <!-- Video Models -->
                     <div id="video-models-grid" class="d-flex gap-2 d-none overflow-auto py-2">
                         <?php foreach ($mediaConfigs as $modelId => $config): ?>
                             <?php if ($config['type'] === 'video'): ?>
-                                <div class="model-card card p-2" style="min-width: 120px;" data-model="<?= esc($modelId) ?>" data-type="video">
+                                <div class="model-card card bg-body-tertiary border p-2 flex-shrink-0" data-model="<?= esc($modelId, 'attr') ?>" data-type="video" role="button" tabindex="0">
                                     <div class="text-center small">
-                                        <i class="bi bi-camera-video fs-5 text-danger"></i>
+                                        <i class="bi bi-camera-video fs-5 text-primary" aria-hidden="true"></i>
                                         <div class="text-truncate mt-1"><?= esc($config['name']) ?></div>
                                     </div>
                                 </div>
@@ -703,82 +169,78 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                 </div>
 
                 <!-- Attachments & Input -->
-                <div id="upload-list-wrapper"></div>
+                <div id="upload-list-wrapper" class="d-flex flex-wrap gap-2 mb-2"></div>
                 <div id="uploaded-files-container"></div>
 
                 <div class="d-flex align-items-end gap-2 bg-body-tertiary p-2 rounded-4 border">
-                    <!-- Attachment Button -->
-                    <div id="mediaUploadArea" class="d-inline-block p-0 border-0 bg-transparent mb-1">
+                    <div id="mediaUploadArea" class="flex-shrink-0">
                         <input type="file" id="media-input-trigger" name="media_files[]" multiple class="d-none">
-                        <label for="media-input-trigger" class="btn btn-link text-secondary p-1" title="Attach files">
-                            <i class="bi bi-paperclip fs-4"></i>
+                        <label for="media-input-trigger" class="btn btn-outline-secondary btn-sm border-0" aria-label="Attach files" data-bs-toggle="tooltip" data-bs-title="Attach files">
+                            <i class="bi bi-paperclip fs-5" aria-hidden="true"></i>
                         </label>
                     </div>
 
-                    <!-- Main Text Input -->
-                    <div class="flex-grow-1">
+                    <div class="flex-grow-1 min-w-0">
                         <input type="hidden" name="model_id" id="selectedModelId" value="gemini-2.5-flash">
                         <input type="hidden" name="generation_type" id="generationType" value="text">
-                        <div class="prompt-input-wrapper">
-                            <textarea id="prompt" name="prompt" class="form-control border-0 bg-transparent prompt-textarea shadow-none" placeholder="Message Gemini..." rows="1" style="height: auto;"><?= old('prompt') ?></textarea>
-                        </div>
+                        <textarea id="prompt" name="prompt" class="form-control border-0 bg-transparent shadow-none" placeholder="Message Gemini..." rows="1"><?= esc(old('prompt') ?? '') ?></textarea>
                     </div>
 
-                    <!-- Submit & Save -->
-                    <div class="d-flex align-items-center gap-1 mb-1">
-                        <button type="button" class="btn btn-link text-secondary p-1" data-bs-toggle="modal" data-bs-target="#savePromptModal" title="Save Prompt">
-                            <i class="bi bi-bookmark-plus fs-5"></i>
+                    <div class="hstack gap-1 flex-shrink-0">
+                        <button type="button" class="btn btn-outline-secondary btn-sm border-0" data-bs-toggle="modal" data-bs-target="#savePromptModal" aria-label="Save prompt" data-bs-title="Save Prompt">
+                            <i class="bi bi-bookmark-plus fs-5" aria-hidden="true"></i>
                         </button>
-                        <button type="submit" id="generateBtn" class="btn btn-primary rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" title="Generate">
-                            <i class="bi bi-arrow-up text-white fs-5"></i>
+                        <button type="submit" id="generateBtn" class="btn btn-primary rounded-pill px-3 py-2" aria-label="Generate" data-bs-toggle="tooltip" data-bs-title="Generate">
+                            <i class="bi bi-arrow-up text-white" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
             </form>
         </div>
-    </main>
+    </div>
 
     <!-- Right Sidebar (Settings & History) -->
-    <aside class="gemini-sidebar collapse collapse-horizontal show" id="geminiSidebar">
-        <!-- Header with Tabs -->
-        <div class="d-flex align-items-center mb-3">
-            <ul class="nav nav-pills gemini-tabs nav-fill flex-grow-1 p-1 bg-body rounded" id="sidebarTabs" role="tablist" style="font-size: 0.9rem;">
+    <aside class="collapse collapse-horizontal show col-12 col-lg-4 col-xl-3 border-start bg-body-tertiary p-3 d-flex flex-column h-100 overflow-hidden" id="geminiSidebar">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <ul class="nav nav-pills bg-body p-1 rounded-pill d-inline-flex nav-fill flex-grow-1 small" id="sidebarTabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active py-1" id="config-tab" data-bs-toggle="tab" data-bs-target="#config-pane" type="button" role="tab"><i class="bi bi-sliders me-1"></i> Config</button>
+                    <button class="nav-link active rounded-pill py-1" id="config-tab" data-bs-toggle="tab" data-bs-target="#config-pane" type="button" role="tab">
+                        <i class="bi bi-sliders me-1" aria-hidden="true"></i> Config
+                    </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link py-1" id="memory-tab" data-bs-toggle="tab" data-bs-target="#memory-pane" type="button" role="tab"><i class="bi bi-activity me-1"></i> History</button>
+                    <button class="nav-link rounded-pill py-1" id="memory-tab" data-bs-toggle="tab" data-bs-target="#memory-pane" type="button" role="tab">
+                        <i class="bi bi-activity me-1" aria-hidden="true"></i> History
+                    </button>
                 </li>
             </ul>
-            <button class="btn-close ms-2 d-lg-none" data-bs-toggle="collapse" data-bs-target="#geminiSidebar"></button>
+            <button type="button" class="btn-close d-lg-none" data-bs-toggle="collapse" data-bs-target="#geminiSidebar" aria-label="Close sidebar"></button>
         </div>
 
-        <div class="tab-content h-100 overflow-hidden d-flex flex-column">
-
+        <div class="tab-content flex-grow-1 overflow-auto">
             <!-- Configuration Pane -->
-            <div class="tab-pane fade show active h-100 overflow-auto custom-scrollbar" id="config-pane" role="tabpanel">
-
-                <!-- Toggles -->
-                <div class="form-check form-switch mb-3">
-                    <input class="form-check-input setting-toggle" type="checkbox" id="assistantMode" data-key="assistant_mode_enabled" <?= $assistant_mode_enabled ? 'checked' : '' ?>>
-                    <label class="form-check-label fw-medium" for="assistantMode">Conversational Memory</label>
-                </div>
-                <div class="form-check form-switch mb-3">
-                    <input class="form-check-input setting-toggle" type="checkbox" id="voiceOutput" data-key="voice_output_enabled" <?= $voice_output_enabled ? 'checked' : '' ?>>
-                    <label class="form-check-label fw-medium" for="voiceOutput">Voice Output (TTS)</label>
-                </div>
-                <div class="form-check form-switch mb-4">
-                    <input class="form-check-input setting-toggle" type="checkbox" id="streamOutput" data-key="stream_output_enabled" <?= $stream_output_enabled ? 'checked' : '' ?>>
-                    <label class="form-check-label fw-medium" for="streamOutput">Stream Responses</label>
+            <div class="tab-pane fade show active" id="config-pane" role="tabpanel">
+                <div class="vstack gap-3 mb-4">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input setting-toggle" type="checkbox" id="assistantMode" data-key="assistant_mode_enabled" <?= $assistant_mode_enabled ? 'checked' : '' ?>>
+                        <label class="form-check-label fw-medium" for="assistantMode">Conversational Memory</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input setting-toggle" type="checkbox" id="voiceOutput" data-key="voice_output_enabled" <?= $voice_output_enabled ? 'checked' : '' ?>>
+                        <label class="form-check-label fw-medium" for="voiceOutput">Voice Output (TTS)</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input setting-toggle" type="checkbox" id="streamOutput" data-key="stream_output_enabled" <?= $stream_output_enabled ? 'checked' : '' ?>>
+                        <label class="form-check-label fw-medium" for="streamOutput">Stream Responses</label>
+                    </div>
                 </div>
 
                 <hr>
 
-                <!-- Saved Prompts -->
-                <label class="form-label small fw-bold text-uppercase text-muted">Saved Prompts</label>
-                <div id="saved-prompts-wrapper">
-                    <div class="input-group mb-3 <?= empty($prompts) ? 'd-none' : '' ?>" id="savedPromptsContainer">
-                        <select class="form-select form-select-sm" id="savedPrompts">
+                <label for="savedPrompts" class="form-label small fw-bold text-uppercase text-body-secondary">Saved Prompts</label>
+                <div id="saved-prompts-wrapper" class="mb-4">
+                    <div class="input-group input-group-sm <?= empty($prompts) ? 'd-none' : '' ?>" id="savedPromptsContainer">
+                        <select class="form-select" id="savedPrompts">
                             <option value="" disabled selected>Select...</option>
                             <?php if (!empty($prompts)): ?>
                                 <?php foreach ($prompts as $p): ?>
@@ -786,41 +248,42 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </select>
-                        <button class="btn btn-outline-secondary btn-sm" type="button" id="usePromptBtn">Load</button>
-                        <button class="btn btn-outline-danger btn-sm" type="button" id="deletePromptBtn" disabled><i class="bi bi-trash"></i></button>
+                        <button class="btn btn-outline-secondary" type="button" id="usePromptBtn">Load</button>
+                        <button class="btn btn-outline-danger" type="button" id="deletePromptBtn" disabled aria-label="Delete selected prompt" data-bs-toggle="tooltip" data-bs-title="Delete Prompt">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
                     </div>
-                    <div id="no-prompts-alert" class="alert alert-light border mb-3 small text-muted <?= !empty($prompts) ? 'd-none' : '' ?>">
+                    <div id="no-prompts-alert" class="bg-body border rounded p-3 small text-body-secondary <?= !empty($prompts) ? 'd-none' : '' ?>">
                         No saved prompts yet.
                     </div>
                 </div>
 
                 <hr>
 
-                <!-- Danger Zone -->
-                <form id="clearHistoryForm" action="<?= url_to('gemini.memory.clear') ?>" method="post">
+                <form id="clearHistoryForm" action="<?= url_to('gemini.memory.clear') ?>" method="post" data-confirm-message="Clear all conversation history?">
                     <?= csrf_field() ?>
-                    <button type="submit" id="clearHistorySubmit" class="btn btn-outline-danger w-100 btn-sm"><i class="bi bi-trash me-2"></i> Clear History</button>
+                    <button type="submit" id="clearHistorySubmit" class="btn btn-outline-danger w-100 btn-sm">
+                        <i class="bi bi-trash me-1" aria-hidden="true"></i> Clear History
+                    </button>
                 </form>
 
-                <div class="mt-4 pt-4 text-center">
-                    <small class="text-muted">AFRIKENKID AI Studio</small>
+                <div class="mt-4 pt-3 text-center">
+                    <small class="text-body-secondary">AFRIKENKID AI Studio</small>
                 </div>
             </div>
 
             <!-- Memory Stream Pane -->
-            <div class="tab-pane fade h-100 overflow-auto custom-scrollbar" id="memory-pane" role="tabpanel">
+            <div class="tab-pane fade" id="memory-pane" role="tabpanel">
                 <div id="memory-loading" class="text-center py-4 d-none">
-                    <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
                 </div>
-                <div id="history-list" class="d-flex flex-column pb-5">
-                    <!-- History items will be injected here -->
-                    <div class="text-center text-muted small mt-5">
-                        <i class="bi bi-clock-history fs-4 mb-2 d-block"></i>
+                <div id="history-list" class="vstack gap-2 pb-4">
+                    <div class="text-center text-body-secondary small mt-5">
+                        <i class="bi bi-clock-history fs-4 mb-2 d-block" aria-hidden="true"></i>
                         Select the History tab to load interactions.
                     </div>
                 </div>
             </div>
-
         </div>
     </aside>
 </div>
@@ -833,58 +296,45 @@ $stream_output_enabled = $stream_output_enabled ?? false;
 </form>
 
 <!-- Save Prompt Modal -->
-<div class="modal fade" id="savePromptModal" tabindex="-1">
-    <div class="modal-dialog">
-        <form action="<?= url_to('gemini.prompts.add') ?>" method="post" class="modal-content">
+<div class="modal fade" id="savePromptModal" tabindex="-1" aria-labelledby="savePromptModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="<?= url_to('gemini.prompts.add') ?>" method="post" class="modal-content bg-body border shadow-lg">
             <?= csrf_field() ?>
-            <div class="modal-header">
-                <h5 class="modal-title">Save Prompt</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-header border-bottom">
+                <h2 class="h5 modal-title fw-bold" id="savePromptModalLabel">Save Prompt</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <div class="form-floating mb-3">
-                    <input type="text" id="saveGeminiPromptTitle" name="title" class="form-control" placeholder="Title" required>
+            <div class="modal-body vstack gap-3">
+                <div class="form-floating">
+                    <input type="text" id="saveGeminiPromptTitle" name="title" class="form-control focus-ring" placeholder="Title" required>
                     <label for="saveGeminiPromptTitle">Title</label>
                 </div>
-                <div class="form-floating mb-3">
-                    <textarea name="prompt_text" id="modalPromptText" class="form-control" placeholder="Content" style="height: 120px;" required></textarea>
-                    <label for="modalPromptText">Content</label>
+                <div>
+                    <label for="modalPromptText" class="form-label fw-medium">Content</label>
+                    <textarea name="prompt_text" id="modalPromptText" class="form-control focus-ring" rows="4" placeholder="Prompt content" required></textarea>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer border-top hstack gap-2 justify-content-end">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="submit" id="savePromptBtn" class="btn btn-primary">Save</button>
             </div>
         </form>
     </div>
 </div>
-
-<!-- Global Toasts -->
-<div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3 gemini-toast-container">
-    <div id="liveToast" class="toast text-bg-dark" role="alert">
-        <div class="toast-body"></div>
-    </div>
-</div>
-
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <script src="<?= base_url('assets/highlight/highlight.js') ?>"></script>
 <script src="<?= base_url('assets/tinymce/tinymce.min.js') ?>"></script>
 <script src="<?= base_url('assets/marked/marked.min.js') ?>"></script>
-<script>
-    /**
-     * ==========================================
-     * Gemini AI Studio - Frontend Application
-     * ==========================================
-     */
+<script defer>
+    'use strict';
 
-    // Configuration Constants
     const APP_CONFIG = {
-        csrfName: '<?= csrf_token() ?>',
-        csrfHash: '<?= csrf_hash() ?>', // Initial hash
+        csrfName: '<?= esc(csrf_token(), 'js') ?>',
         limits: {
-            maxFileSize: <?= $maxFileSize ?? 10 * 1024 * 1024 ?>,
-            maxFiles: <?= $maxFiles ?? 5 ?>,
+            maxFileSize: <?= (int) ($maxFileSize ?? 10 * 1024 * 1024) ?>,
+            maxFiles: <?= (int) ($maxFiles ?? 5) ?>,
             supportedTypes: <?= $supportedMimeTypes ?? '[]' ?>,
         },
         endpoints: {
@@ -896,348 +346,337 @@ $stream_output_enabled = $stream_output_enabled ?? false;
             generate: '<?= url_to('gemini.generate') ?>',
             generateMedia: '<?= url_to('gemini.media.generate') ?>',
             pollMedia: '<?= url_to('gemini.media.poll') ?>',
-            activeJob: '<?= url_to('gemini.media.active') ?>', // New Endpoint
+            activeJob: '<?= url_to('gemini.media.active') ?>',
             history: '<?= url_to('gemini.history.fetch') ?>',
             deleteHistory: '<?= url_to('gemini.history.delete') ?>'
         },
         localization: {
-            currency: '<?= $currency_symbol ?? 'KSH' ?>'
+            currency: '<?= esc($currency_symbol ?? 'KSH', 'js') ?>'
         }
     };
 
-    /**
-     * ViewTemplates
-     * Central repository for HTML strings to keep JS logic clean.
-     */
-    // Internal implementation detail — only ViewRenderer may call this.
-    const _ViewTemplates = {
-        resultCard: (title, toolbar, bodyContent, processingClass) => `
-            <div class="card blueprint-card shadow-sm border-primary ${processingClass}" id="results-card">
-                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                    <span class="fw-bold"><i class="bi bi-stars me-2"></i>${title}</span>
-                    ${toolbar}
-                </div>
-                ${bodyContent}
-                <div class="card-footer bg-body border-top text-center py-2">
-                    <div class="d-inline-flex align-items-center justify-content-center gap-2 mb-1">
-                        <i class="bi bi-stars text-body-tertiary opacity-50"></i>
-                        <span class="text-body-tertiary small opacity-50" style="font-size: 0.75rem;">Generated by Google Gemini / Imagen / Veo</span>
-                    </div>
-                    <div class="text-center">
-                        <small class="text-muted opacity-75" style="font-size: 0.65rem;">AI may make mistakes. Verify important information.</small>
-                    </div>
-                </div>
-            </div>`,
-
-        textBody: `
-            <div class="card-body response-content" id="ai-response-body"></div>
-            <textarea id="raw-response" class="d-none"></textarea>`,
-
-        mediaBody: `<div class="media-output-container"></div>`,
-
-        toolbar: `
-            <div class="d-flex gap-2">
-                <div class="btn-group" role="group">
-                    <button class="btn btn-sm btn-light copy-btn" id="copyFullResponseBtn" data-format="text"><i class="bi bi-clipboard me-1"></i> Copy</button>
-                    <button type="button" class="btn btn-sm btn-light dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown"><span class="visually-hidden">Toggle</span></button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><h6 class="dropdown-header"><i class="bi bi-clipboard me-1"></i> Copy As</h6></li>
-                        <li><a class="dropdown-item copy-format-action" href="#" data-format="text">Plain Text</a></li>
-                        <li><a class="dropdown-item copy-format-action" href="#" data-format="markdown">Markdown</a></li>
-                        <li><a class="dropdown-item copy-format-action" href="#" data-format="html">HTML</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><h6 class="dropdown-header"><i class="bi bi-download me-1"></i> Export As</h6></li>
-                        <li><a class="dropdown-item download-action" href="#" data-format="pdf">PDF Document</a></li>
-                        <li><a class="dropdown-item download-action" href="#" data-format="docx">Word Document</a></li>
-                    </ul>
-                </div>
-            </div>`,
-
-        audioPlayer: (url) => `
-            <div class="alert alert-info d-flex align-items-center mb-4">
-                <i class="bi bi-volume-up-fill fs-4 me-3"></i>
-                <audio controls autoplay class="w-100">
-                    <source src="${url}" type="audio/mpeg">
-                    <source src="${url}" type="audio/wav">
-                    Your browser does not support the audio element.
-                </audio>
-            </div>`,
-
-        fileChip: (file, id) => `
-            <div class="file-chip fade show" id="file-item-${id}">
-                <div class="progress-ring"></div>
-                <span class="file-name">${file.name}</span>
-                <button type="button" class="btn-close p-1 remove-btn disabled" data-id="${id}"></button>
-            </div>`,
-
-        flashMessage: (msg, type) => `
-            <div class="alert alert-${type} alert-dismissible fade show shadow-sm" role="alert">
-                ${type === 'success' ? '<i class="bi bi-check-circle-fill me-2"></i>' : 
-                  type === 'danger' ? '<i class="bi bi-exclamation-triangle-fill me-2"></i>' : 
-                  '<i class="bi bi-info-circle-fill me-2"></i>'}
-                ${msg}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>`,
-
-        image: (url) => `
-            <div class="text-center p-3">
-                <img src="${url}" 
-                     class="generated-media-item img-fluid mb-3 clickable-media" 
-                     data-url="${url}"
-                     style="cursor: pointer;">
-                <div>
-                    <a href="${url}?download=1" download="generated-image.jpg" 
-                       class="btn btn-primary">
-                        <i class="bi bi-download"></i> Download Image
-                    </a>
-                </div>
-            </div>`,
-
-        videoProcessing: (elapsed) => {
-            const minutes = Math.floor(elapsed / 60);
-            const seconds = elapsed % 60;
-            const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-            return `<div class="text-center p-4">
-                <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;"></div>
-                <h5>Synthesizing Video</h5>
-                <p class="text-muted mb-2">Processing your request...</p>
-                <div class="progress mb-2" style="height: 4px;">
-                    <div class="progress-bar progress-bar-striped progress-bar-animated" 
-                         style="width: 100%"></div>
-                </div>
-                <small class="text-muted">Elapsed: ${timeStr}</small>
-            </div>`;
-        },
-
-        videoPlayer: (url) => `
-            <div class="video-wrapper position-relative">
-                <video controls autoplay loop playsinline class="w-100">
-                    <source src="${url}" type="video/mp4">
-                </video>
-            </div>
-            <div class="text-center mt-3 d-flex justify-content-center">
-                <a href="${url}?download=1" download="generated-video.mp4" 
-                   class="btn btn-primary">
-                    <i class="bi bi-download"></i> Download Video
-                </a>
-            </div>`,
-
-        textSkeleton: `
-            <div class="p-3 animate__animated animate__fadeIn loading-skeleton">
-                <div class="d-flex align-items-center text-primary mb-3">
-                    <div class="spinner-grow spinner-grow-sm me-2" role="status"></div>
-                    <span class="fst-italic fw-medium">Synthesizing response...</span>
-                </div>
-                <div class="placeholder-glow">
-                    <div class="thinking-skeleton-pulse w-75"></div>
-                    <div class="thinking-skeleton-pulse w-50"></div>
-                    <div class="thinking-skeleton-pulse w-100"></div>
-                </div>
-            </div>`,
-
-        emptyHistory: `<div class="text-center text-muted mt-5 small">No interaction history yet.</div>`,
-        errorHistory: `<div class="text-center text-danger mt-4"><small>Failed to load history.</small></div>`
-    };
-
-    /**
-     * ViewRenderer
-     * 
-     * Pure static class responsible for generating HTML strings.
-     * Decouples UI templating from business logic (Interaction/Stream handlers).
-     * 
-     * Principles:
-     * - Returns HTML strings only (no DOM side effects).
-     * - Stateless: Does not store app state.
-     * - Secure: Helper methods like escapeHtml prevent XSS in history items.
-     */
     class ViewRenderer {
-        static escapeHtml(text) {
-            if (!text) return '';
-            return text
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
+        static createEl(tag, className = '', text = null) {
+            const el = document.createElement(tag);
+            if (className) el.className = className;
+            if (text !== null) el.textContent = String(text);
+            return el;
         }
 
         static renderResultCard(isMedia = false, title = 'Studio Output', processing = false) {
-            const processingClass = processing ? 'polling-pulse' : '';
-            const bodyContent = isMedia ? _ViewTemplates.mediaBody : _ViewTemplates.textBody;
-            const toolbar = isMedia ? '' : _ViewTemplates.toolbar;
+            const card = this.createEl('article', `card bg-body-tertiary border shadow-sm${processing ? ' border-primary' : ''}`);
+            card.id = 'results-card';
 
-            return _ViewTemplates.resultCard(title, toolbar, bodyContent, processingClass);
+            const header = this.createEl('div', 'card-header bg-primary text-white d-flex justify-content-between align-items-center');
+            const titleSpan = this.createEl('span', 'fw-bold');
+            const starIcon = this.createEl('i', 'bi bi-stars me-2');
+            starIcon.setAttribute('aria-hidden', 'true');
+            titleSpan.append(starIcon, document.createTextNode(title));
+            header.appendChild(titleSpan);
+
+            if (!isMedia) {
+                const group = this.createEl('div', 'btn-group');
+                group.setAttribute('role', 'group');
+
+                const copyBtn = this.createEl('button', 'btn btn-sm btn-light', ' Copy');
+                copyBtn.type = 'button';
+                copyBtn.id = 'copyFullResponseBtn';
+                copyBtn.dataset.format = 'text';
+                const clipIcon = this.createEl('i', 'bi bi-clipboard me-1');
+                clipIcon.setAttribute('aria-hidden', 'true');
+                copyBtn.prepend(clipIcon);
+
+                const splitBtn = this.createEl('button', 'btn btn-sm btn-light dropdown-toggle dropdown-toggle-split');
+                splitBtn.type = 'button';
+                splitBtn.setAttribute('data-bs-toggle', 'dropdown');
+                splitBtn.setAttribute('aria-expanded', 'false');
+                splitBtn.appendChild(this.createEl('span', 'visually-hidden', 'Toggle'));
+
+                const menu = this.createEl('ul', 'dropdown-menu dropdown-menu-end shadow-lg');
+                const addHeader = (text, iconClass) => {
+                    const li = document.createElement('li');
+                    const h6 = this.createEl('h6', 'dropdown-header');
+                    const ic = this.createEl('i', `${iconClass} me-1`);
+                    ic.setAttribute('aria-hidden', 'true');
+                    h6.append(ic, document.createTextNode(text));
+                    li.appendChild(h6);
+                    menu.appendChild(li);
+                };
+                const addItem = (text, cls, format) => {
+                    const li = document.createElement('li');
+                    const a = this.createEl('a', `dropdown-item ${cls}`, text);
+                    a.href = '#';
+                    a.dataset.format = format;
+                    li.appendChild(a);
+                    menu.appendChild(li);
+                };
+
+                addHeader('Copy As', 'bi bi-clipboard');
+                addItem('Plain Text', 'copy-format-action', 'text');
+                addItem('Markdown', 'copy-format-action', 'markdown');
+                addItem('HTML', 'copy-format-action', 'html');
+                const divLi = document.createElement('li');
+                divLi.appendChild(this.createEl('hr', 'dropdown-divider'));
+                menu.appendChild(divLi);
+                addHeader('Export As', 'bi bi-download');
+                addItem('PDF Document', 'download-action', 'pdf');
+                addItem('Word Document', 'download-action', 'docx');
+
+                group.append(copyBtn, splitBtn, menu);
+                header.appendChild(group);
+            }
+
+            card.appendChild(header);
+
+            if (isMedia) {
+                card.appendChild(this.createEl('div', 'media-output-container p-3'));
+            } else {
+                const body = this.createEl('div', 'card-body bg-body');
+                body.id = 'ai-response-body';
+                const raw = this.createEl('textarea', 'd-none');
+                raw.id = 'raw-response';
+                card.append(body, raw);
+            }
+
+            const footer = this.createEl('div', 'card-footer bg-body border-top text-center py-2');
+            const f1 = this.createEl('div', 'small text-body-secondary');
+            const fIcon = this.createEl('i', 'bi bi-stars me-1');
+            fIcon.setAttribute('aria-hidden', 'true');
+            f1.append(fIcon, document.createTextNode('Generated by Google Gemini / Imagen / Veo'));
+            const f2 = this.createEl('div', 'small text-body-secondary opacity-75', 'AI may make mistakes. Verify important information.');
+            footer.append(f1, f2);
+            card.appendChild(footer);
+
+            return card;
         }
 
         static renderAudioPlayer(url) {
-            return _ViewTemplates.audioPlayer(url);
+            const box = this.createEl('div', 'bg-body-tertiary border rounded-3 p-3 d-flex align-items-center gap-3 mb-4');
+            const icon = this.createEl('i', 'bi bi-volume-up-fill fs-4 text-primary');
+            icon.setAttribute('aria-hidden', 'true');
+            const audio = this.createEl('audio', 'w-100');
+            audio.controls = true;
+            audio.autoplay = true;
+            const s1 = document.createElement('source');
+            s1.src = url;
+            s1.type = 'audio/mpeg';
+            const s2 = document.createElement('source');
+            s2.src = url;
+            s2.type = 'audio/wav';
+            audio.append(s1, s2, document.createTextNode('Your browser does not support the audio element.'));
+            box.append(icon, audio);
+            return box;
         }
 
         static renderFileChip(file, id) {
-            return _ViewTemplates.fileChip(file, id);
+            const chip = this.createEl('div', 'file-chip badge bg-body-tertiary text-body border d-inline-flex align-items-center gap-2 px-2 py-1');
+            chip.id = `file-item-${id}`;
+
+            const spinner = this.createEl('span', 'progress-ring spinner-border spinner-border-sm text-primary');
+            spinner.setAttribute('role', 'status');
+            spinner.setAttribute('aria-hidden', 'true');
+
+            const nameSpan = this.createEl('span', 'file-name text-truncate', file.name);
+            const closeBtn = this.createEl('button', 'btn-close remove-btn disabled');
+            closeBtn.type = 'button';
+            closeBtn.dataset.id = id;
+            closeBtn.setAttribute('aria-label', 'Remove attachment');
+
+            chip.append(spinner, nameSpan, closeBtn);
+            return chip;
+        }
+
+        static renderFlashMessage(msg, type = 'danger') {
+            const alert = this.createEl('div', `alert alert-${type} alert-dismissible fade show d-flex align-items-center gap-2 shadow-sm`);
+            alert.setAttribute('role', 'alert');
+
+            const iconClass = type === 'success' ? 'bi-check-circle-fill' : type === 'danger' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill';
+            const icon = this.createEl('i', `bi ${iconClass} flex-shrink-0`);
+            icon.setAttribute('aria-hidden', 'true');
+
+            const text = this.createEl('div', 'flex-grow-1', msg);
+            const closeBtn = this.createEl('button', 'btn-close');
+            closeBtn.type = 'button';
+            closeBtn.setAttribute('data-bs-dismiss', 'alert');
+            closeBtn.setAttribute('aria-label', 'Close');
+
+            alert.append(icon, text, closeBtn);
+            return alert;
+        }
+
+        static renderImage(url) {
+            const wrap = this.createEl('div', 'text-center p-3 vstack gap-3 align-items-center');
+            const img = this.createEl('img', 'img-fluid rounded border shadow-sm clickable-media');
+            img.src = url;
+            img.alt = 'Generated image';
+            img.dataset.url = url;
+            img.setAttribute('role', 'button');
+
+            const dl = this.createEl('a', 'btn btn-primary', ' Download Image');
+            dl.href = `${url}?download=1`;
+            dl.download = 'generated-image.jpg';
+            const icon = this.createEl('i', 'bi bi-download me-1');
+            icon.setAttribute('aria-hidden', 'true');
+            dl.prepend(icon);
+
+            wrap.append(img, dl);
+            return wrap;
+        }
+
+        static renderVideoProcessing(elapsed = 0) {
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+            const wrap = this.createEl('div', 'text-center p-4 vstack gap-2 align-items-center');
+            const spinner = this.createEl('div', 'spinner-border text-primary mb-2');
+            spinner.setAttribute('role', 'status');
+            const h = this.createEl('h3', 'h5 fw-bold mb-0', 'Synthesizing Video');
+            const p = this.createEl('p', 'small text-body-secondary mb-2', 'Processing your request...');
+
+            const progress = this.createEl('div', 'progress w-100');
+            const bar = this.createEl('div', 'progress-bar progress-bar-striped progress-bar-animated w-100');
+            bar.setAttribute('role', 'progressbar');
+            progress.appendChild(bar);
+
+            const small = this.createEl('small', 'text-body-secondary', `Elapsed: ${timeStr}`);
+            wrap.append(spinner, h, p, progress, small);
+            return wrap;
+        }
+
+        static renderVideoPlayer(url) {
+            const wrap = this.createEl('div', 'vstack gap-3 align-items-center');
+            const video = this.createEl('video', 'w-100 rounded border');
+            video.controls = true;
+            video.autoplay = true;
+            video.loop = true;
+            video.playsInline = true;
+            const src = document.createElement('source');
+            src.src = url;
+            src.type = 'video/mp4';
+            video.appendChild(src);
+
+            const dl = this.createEl('a', 'btn btn-primary', ' Download Video');
+            dl.href = `${url}?download=1`;
+            dl.download = 'generated-video.mp4';
+            const icon = this.createEl('i', 'bi bi-download me-1');
+            icon.setAttribute('aria-hidden', 'true');
+            dl.prepend(icon);
+
+            wrap.append(video, dl);
+            return wrap;
+        }
+
+        static renderTextSkeleton() {
+            const wrap = this.createEl('div', 'p-3 loading-skeleton vstack gap-2');
+            const status = this.createEl('div', 'd-flex align-items-center text-primary gap-2');
+            const spinner = this.createEl('div', 'spinner-grow spinner-grow-sm');
+            spinner.setAttribute('role', 'status');
+            const label = this.createEl('span', 'fst-italic fw-medium small', 'Synthesizing response...');
+            status.append(spinner, label);
+
+            const glow = this.createEl('div', 'placeholder-glow vstack gap-2');
+            glow.append(
+                this.createEl('span', 'placeholder col-8 rounded'),
+                this.createEl('span', 'placeholder col-6 rounded'),
+                this.createEl('span', 'placeholder col-11 rounded')
+            );
+            wrap.append(status, glow);
+            return wrap;
         }
 
         static renderHistoryHeader(date) {
-            const div = document.createElement('div');
-            div.className = 'memory-date-header mt-3 mb-2 px-2 py-1 rounded shadow-sm';
-            div.textContent = date;
-            return div;
+            return this.createEl('div', 'small fw-semibold text-body-secondary mt-3 mb-1 px-2 py-1 bg-body rounded border', date);
         }
 
         static renderHistoryItem(item) {
-            const el = document.createElement('div');
-            el.className = 'memory-item p-3 mb-2 rounded border shadow-sm position-relative cursor-pointer';
+            const el = this.createEl('article', 'memory-item p-3 rounded border bg-body shadow-sm');
             el.dataset.id = item.unique_id || item.id;
+            el.setAttribute('role', 'button');
 
-            let contextBadges = '';
-            if (item.context_files && item.context_files.length > 0) {
-                contextBadges = `<div class="mb-2 mt-1 d-flex flex-wrap gap-1">` + item.context_files.map(file =>
-                    `<span class="badge bg-secondary-subtle border text-secondary text-truncate d-inline-block" style="font-size: 0.7em; max-width: 100%;">
-                        <i class="bi bi-paperclip"></i> <span title="${this.escapeHtml(file)}">${this.escapeHtml(file)}</span>
-                     </span>`
-                ).join('') + `</div>`;
+            const topRow = this.createEl('div', 'hstack gap-2 align-items-start justify-content-between mb-1');
+            const userInput = this.createEl('div', 'text-truncate fw-medium small flex-grow-1', item.user_input || item.user_input_raw || '');
+            userInput.title = item.user_input || item.user_input_raw || '';
+
+            const delBtn = this.createEl('button', 'btn btn-outline-danger btn-sm border-0 p-1 delete-memory-btn flex-shrink-0');
+            delBtn.type = 'button';
+            delBtn.dataset.id = item.unique_id || item.id;
+            delBtn.setAttribute('aria-label', 'Forget interaction');
+            delBtn.setAttribute('data-bs-toggle', 'tooltip');
+            delBtn.setAttribute('data-bs-title', 'Forget');
+            const trashIcon = this.createEl('i', 'bi bi-trash');
+            trashIcon.setAttribute('aria-hidden', 'true');
+            delBtn.appendChild(trashIcon);
+
+            topRow.append(userInput, delBtn);
+            el.appendChild(topRow);
+
+            if (Array.isArray(item.context_files) && item.context_files.length > 0) {
+                const badgesWrap = this.createEl('div', 'd-flex flex-wrap gap-1 mb-1');
+                item.context_files.forEach((file) => {
+                    const b = this.createEl('span', 'badge bg-body-secondary text-body-secondary border text-truncate');
+                    const clip = this.createEl('i', 'bi bi-paperclip me-1');
+                    clip.setAttribute('aria-hidden', 'true');
+                    b.append(clip, document.createTextNode(String(file)));
+                    badgesWrap.appendChild(b);
+                });
+                el.appendChild(badgesWrap);
             }
 
-            el.innerHTML = `
-                <div class="d-flex justify-content-between align-items-start">
-                    <div class="text-truncate fw-medium" style="max-width: 85%; font-size: 0.85rem;" title="${this.escapeHtml(item.user_input || item.user_input_raw)}">
-                        ${this.escapeHtml(item.user_input || item.user_input_raw)}
-                    </div>
-                    <button class="btn btn-link text-danger p-0 delete-memory-btn" style="font-size: 0.8rem;" data-id="${item.unique_id || item.id}" title="Forget">
-                        <i class="bi bi-trash"></i>
-                    </button>
-                </div>
-                ${contextBadges}
-                <div class="text-muted text-truncate small" style="opacity: 0.7;">
-                    ${this.escapeHtml(item.ai_output || item.ai_output_raw)}
-                </div>`;
+            const aiOut = this.createEl('div', 'text-body-secondary text-truncate small', item.ai_output || item.ai_output_raw || '');
+            el.appendChild(aiOut);
             return el;
         }
 
         static renderLoadMoreButton() {
-            const div = document.createElement('div');
-            div.className = 'text-center py-3';
-            div.innerHTML = `
-                <button class="btn btn-sm btn-outline-primary load-more-btn">
-                    Load More <i class="bi bi-arrow-down-circle ms-1"></i>
-                </button>`;
+            const div = this.createEl('div', 'text-center py-2');
+            const btn = this.createEl('button', 'btn btn-sm btn-outline-secondary load-more-btn', 'Load More');
+            btn.type = 'button';
+            div.appendChild(btn);
             return div;
         }
 
-        static renderFlashMessage(msg, type = 'danger') {
-            return _ViewTemplates.flashMessage(msg, type);
-        }
-
-        static renderVideoProcessing(elapsed = 0) {
-            return _ViewTemplates.videoProcessing(elapsed);
-        }
-
-        static renderVideoPlayer(url) {
-            return _ViewTemplates.videoPlayer(url);
-        }
-
-        static renderImage(url) {
-            return _ViewTemplates.image(url);
-        }
-
-        static renderTextSkeleton() {
-            return _ViewTemplates.textSkeleton;
-        }
-
         static renderEmptyHistory() {
-            return _ViewTemplates.emptyHistory;
+            return this.createEl('div', 'text-center text-body-secondary mt-5 small', 'No interaction history yet.');
         }
 
         static renderErrorHistory() {
-            return _ViewTemplates.errorHistory;
+            return this.createEl('div', 'text-center text-danger mt-4 small', 'Failed to load history.');
         }
     }
 
-    /**
-     * RequestQueue
-     * 
-     * Serializes AJAX requests to prevent CSRF race conditions when regeneration is enabled.
-     * Ensures only one request processes at a time, using the freshest token.
-     */
     class RequestQueue {
         constructor() {
             this.queue = [];
             this.processing = false;
         }
 
-        /**
-         * Enqueue a request function to be executed sequentially.
-         * @param {Function} fn - Async function to execute
-         * @returns {Promise} - Resolves with fn's result
-         */
         async enqueue(fn) {
             return new Promise((resolve, reject) => {
-                this.queue.push({
-                    fn,
-                    resolve,
-                    reject
-                });
-                // If not currently processing, start processing the queue
+                this.queue.push({ fn, resolve, reject });
                 if (!this.processing) this.process();
             });
         }
 
-        /**
-         * Process the next request in the queue.
-         * 
-         * This method runs recursively, processing one request at a time.
-         * Once a request completes (success or failure), it immediately processes the next.
-         * This ensures that each request uses the freshest CSRF token from the previous response.
-         */
         async process() {
-            // Base case: If the queue is empty, stop processing and reset the flag.
             if (this.queue.length === 0) {
                 this.processing = false;
                 return;
             }
-
-            // Set processing flag to true to prevent multiple concurrent processing loops.
             this.processing = true;
-            // Dequeue the next request item (function and its associated promises).
-            const {
-                fn,
-                resolve,
-                reject
-            } = this.queue.shift();
-
+            const { fn, resolve, reject } = this.queue.shift();
             try {
-                // Execute the enqueued async function.
-                const result = await fn();
-                // Resolve the promise for the current request.
-                resolve(result);
+                resolve(await fn());
             } catch (e) {
-                // Reject the promise for the current request if an error occurs.
                 reject(e);
             }
-
-            // Recursively call process to handle the next item in the queue (tail call).
             this.process();
         }
     }
 
-    /**
-     * GeminiApp
-     * 
-     * Main application controller/orchestrator.
-     * 
-     * Responsibilities:
-     * 1. Dependency Injection: Initializes and holds references to all sub-modules (ui, uploader, etc.).
-     * 2. State Management: centralized source of truth for CSRF tokens.
-     * 3. Communication: Provides the `sendAjax` wrapper for consistent error handling and CSRF rotation.
-     * 
-     * Pattern: Singleton-like (instantiated once on DOMContentLoaded).
-     */
     class GeminiApp {
         constructor() {
-            this.csrfHash = APP_CONFIG.csrfHash; // Track current hash
-            this.requestQueue = new RequestQueue(); // Serialize AJAX to prevent CSRF race
-
-            // Initialize Sub-Modules
+            this.requestQueue = new RequestQueue();
             this.ui = new UIManager(this);
             this.uploader = new MediaUploader(this);
             this.prompts = new PromptManager(this);
@@ -1248,55 +687,29 @@ $stream_output_enabled = $stream_output_enabled ?? false;
         }
 
         init() {
-            // Setup Libraries
-            if (typeof marked !== 'undefined') marked.use({
-                breaks: true,
-                gfm: true
-            });
-
-            // Initialize Modules
+            if (typeof marked !== 'undefined') {
+                marked.use({ breaks: true, gfm: true });
+            }
             this.ui.init();
             this.uploader.init();
             this.prompts.init();
             this.history.init();
             this.jobs.init();
             this.interaction.init();
-
-            // Expose for debugging
             window.geminiApp = this;
         }
 
-        /**
-         * Updates the CSRF hash across the application state and all hidden input fields.
-         * Critical for preventing 403 Forbidden errors on subsequent requests in SPA-like flows.
-         * 
-         * @param {string} hash - The new CSRF hash from the server header or JSON response.
-         */
         refreshCsrf(hash) {
-            if (!hash) return;
-            this.csrfHash = hash;
-            document.querySelectorAll(`input[name="${APP_CONFIG.csrfName}"]`)
-                .forEach(el => el.value = hash);
+            if (typeof hash === 'string' && hash !== '') {
+                window.updateCSRFToken(hash);
+            }
         }
 
-        /**
-         * Unified AJAX Helper
-         * 
-         * Wraps `fetch` to provide:
-         * 1. Auto-appending of CSRF tokens to FormData.
-         * 2. X-Requested-With header for CodeIgniter AJAX detection.
-         * 3. Automatic CSRF token rotation from response headers/body.
-         * 4. Centralized error logging and UI toast notification on failure.
-         * 
-         * @param {string} url - Endpoint URL
-         * @param {FormData|null} data - Payload
-         * @returns {Promise<Object>} - Parsed JSON response
-         */
         async sendAjax(url, data = null) {
             return this.requestQueue.enqueue(async () => {
                 const formData = data instanceof FormData ? data : new FormData();
                 if (!formData.has(APP_CONFIG.csrfName)) {
-                    formData.append(APP_CONFIG.csrfName, this.csrfHash);
+                    formData.append(APP_CONFIG.csrfName, window.getCSRFToken());
                 }
 
                 try {
@@ -1304,15 +717,14 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                         method: 'POST',
                         body: formData,
                         headers: {
-                            'X-Requested-With': 'XMLHttpRequest'
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': window.getCSRFToken()
                         }
                     });
-
                     return await this._handleAjaxResponse(res);
                 } catch (e) {
-                    console.error("AJAX Failure", e);
-                    // Only show toast if it's not a handled validation/logic error from server
-                    if (e.message.indexOf('HTTP Error') === 0 || e.message === 'Failed to fetch') {
+                    console.error('AJAX Failure:', e);
+                    if (e instanceof Error && (e.message.indexOf('HTTP Error') === 0 || e.message === 'Failed to fetch')) {
                         this.ui.showToast('Communication error.');
                     }
                     throw e;
@@ -1320,51 +732,37 @@ $stream_output_enabled = $stream_output_enabled ?? false;
             });
         }
 
-        /**
-         * Unified Response Handler
-         * Decouples networking from business logic validation.
-         */
         async _handleAjaxResponse(res) {
+            const contentType = res.headers.get('content-type') || '';
             let json = null;
-            try {
+            if (contentType.includes('application/json')) {
                 json = await res.json();
-            } catch (e) {
-                /* Not JSON */
             }
 
-            // Always attempt CSRF rotation if token is present
             if (json) {
                 const token = json.csrf_token || json.token || res.headers.get('X-CSRF-TOKEN');
                 if (token) this.refreshCsrf(token);
             }
 
-            // Check for HTTP errors first
             if (!res.ok) {
-                // Special handling for 403 Forbidden (CSRF / Auth)
                 if (res.status === 403) {
-                    // Check if it's an intentional redirect (e.g. Balance Filter)
                     if (json?.redirect) {
                         window.location.href = json.redirect;
                         throw new Error('Redirecting...');
                     }
-
-                    this.ui.showToast('Session updated or expired. Reloading...', 'warning');
-                    setTimeout(() => window.location.reload(), 2000);
+                    this.ui.showToast('Session updated or expired. Reloading...');
+                    window.setTimeout(() => window.location.reload(), 2000);
                     throw new Error('Session mismatch. Reloading page...');
                 }
-
                 if (json?.redirect) {
                     window.location.href = json.redirect;
                     throw new Error('Redirecting...');
                 }
-                const errorMsg = json?.message || json?.error || `HTTP Error: ${res.status}`;
-                throw new Error(errorMsg);
+                throw new Error(json?.message || json?.error || `HTTP Error: ${res.status}`);
             }
 
-            // Ensure we have a valid payload
             if (!json) throw new Error('Empty response from server');
 
-            // Check for Logic errors (success 200 OK but logic failed)
             if (typeof json.status !== 'undefined' && json.status === 'error') {
                 if (json.redirect) {
                     window.location.href = json.redirect;
@@ -1377,17 +775,6 @@ $stream_output_enabled = $stream_output_enabled ?? false;
         }
     }
 
-    /**
-     * UIManager
-     * 
-     * Mediator for all DOM manipulations and visual state updates.
-     * 
-     * specific duties:
-     * - Managing Loading States: Toggling buttons/spinners during async operations.
-     * - Sidebar/Layout: Handling responsive behavior and tab switching logic.
-     * - 3rd Party Libs: Initializing and configuring TinyMCE (editor) and Highlight.js (syntax).
-     * - Feedback: Displaying Toasts and Flash messages via ViewRenderer.
-     */
     class UIManager {
         constructor(app) {
             this.app = app;
@@ -1395,9 +782,7 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                 generateBtn: document.getElementById('generateBtn'),
                 sidebar: document.getElementById('geminiSidebar'),
                 responseArea: document.getElementById('response-area-wrapper'),
-                toast: document.getElementById('liveToast'),
                 flashContainer: document.getElementById('flash-messages-container'),
-                // Cached Form Elements
                 prompt: document.getElementById('prompt'),
                 form: document.getElementById('geminiForm'),
                 genType: document.getElementById('generationType'),
@@ -1412,8 +797,7 @@ $stream_output_enabled = $stream_output_enabled ?? false;
             this.initTinyMCE();
             this.enableCodeFeatures();
             this.setupDownloads();
-            this.setupMediaClickHandler(); // Security: Event delegation for media
-            this.setupClearHistoryConfirm();
+            this.setupMediaClickHandler();
         }
 
         setupResponsiveSidebar() {
@@ -1443,36 +827,25 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                             e.preventDefault();
                             if (editor.getContent().trim()) {
                                 editor.save();
-                                document.getElementById('geminiForm').requestSubmit();
+                                document.getElementById('geminiForm')?.requestSubmit();
                             }
                         }
                     });
-                    editor.on('focus', () => {
-                        // Focus logic
-                    });
-                    editor.on('blur', () => {
-                        // Blur logic
-                    });
-                    editor.on('init', () => this.updateModelSelectionUI(document.getElementById('generationType').value));
+                    editor.on('init', () => this.updateModelSelectionUI(document.getElementById('generationType')?.value || 'text'));
                 }
             });
         }
 
         showToast(msg) {
-            // Rule 5.1: Toasts are for system/connectivity errors only.
-            if (!this.els.toast) return;
-            this.els.toast.querySelector('.toast-body').textContent = msg;
-            new bootstrap.Toast(this.els.toast).show();
+            window.showFeedbackToast(msg);
         }
 
         showStatus(msg, type = 'success') {
-            // Rule 5.1: Consistent UI feedback via persistent Bootstrap Alerts for outcomes.
-            if (this.els.flashContainer) {
-                this.els.flashContainer.innerHTML = ViewRenderer.renderFlashMessage(msg, type);
-                // Optional: Auto-hide after 5 seconds for success status
+            if (this.els.flashContainer instanceof HTMLElement) {
+                this.els.flashContainer.replaceChildren(ViewRenderer.renderFlashMessage(msg, type));
                 if (type === 'success') {
-                    setTimeout(() => {
-                        const alert = this.els.flashContainer.querySelector('.alert');
+                    window.setTimeout(() => {
+                        const alert = this.els.flashContainer?.querySelector('.alert');
                         if (alert) bootstrap.Alert.getOrCreateInstance(alert).close();
                     }, 5000);
                 }
@@ -1480,45 +853,49 @@ $stream_output_enabled = $stream_output_enabled ?? false;
         }
 
         setError(msg) {
-            // 1. Show flash message
-            if (this.els.flashContainer) this.els.flashContainer.innerHTML = ViewRenderer.renderFlashMessage(msg);
-
-            // 2. Clear loading skeleton from response area (Phase 3 Resilience)
+            if (this.els.flashContainer instanceof HTMLElement) {
+                this.els.flashContainer.replaceChildren(ViewRenderer.renderFlashMessage(msg, 'danger'));
+            }
             document.getElementById('ai-response-body')?.querySelector('.loading-skeleton')?.remove();
-
-            // 3. Remove orphaned "pending" history items from sidebar
-            document.querySelectorAll('.memory-item[data-id^="pending-"]').forEach(el => el.remove());
+            document.querySelectorAll('.memory-item[data-id^="pending-"]').forEach((el) => el.remove());
         }
 
         setLoading(isLoading) {
             const btn = this.els.generateBtn;
-            if (!btn) return;
+            if (!(btn instanceof HTMLButtonElement)) return;
             if (isLoading) {
                 btn.disabled = true;
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm text-white"></span>';
+                const spinner = document.createElement('span');
+                spinner.className = 'spinner-border spinner-border-sm text-white';
+                spinner.setAttribute('role', 'status');
+                spinner.setAttribute('aria-hidden', 'true');
+                btn.replaceChildren(spinner);
             } else {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-arrow-up text-white fs-5"></i>';
+                const icon = document.createElement('i');
+                icon.className = 'bi bi-arrow-up text-white';
+                icon.setAttribute('aria-hidden', 'true');
+                btn.replaceChildren(icon);
             }
         }
 
         setupTabs() {
-            document.querySelectorAll('#generationTabs button').forEach(btn => {
+            document.querySelectorAll('#generationTabs button').forEach((btn) => {
                 btn.addEventListener('shown.bs.tab', (e) => {
                     const type = e.target.dataset.type;
-                    document.getElementById('generationType').value = type;
+                    const genType = document.getElementById('generationType');
+                    if (genType instanceof HTMLInputElement) genType.value = type;
                     this.updateModelSelectionUI(type);
                 });
             });
 
-            // Event Delegation for Model Cards
             document.getElementById('model-selection-area')?.addEventListener('click', (e) => {
-                const card = e.target.closest('.model-card');
-                if (!card) return;
-
-                document.querySelectorAll('.model-card').forEach(c => c.classList.remove('active'));
-                card.classList.add('active');
-                document.getElementById('selectedModelId').value = card.dataset.model;
+                const card = e.target instanceof Element ? e.target.closest('.model-card') : null;
+                if (!(card instanceof HTMLElement)) return;
+                document.querySelectorAll('.model-card').forEach((c) => c.classList.remove('border-primary'));
+                card.classList.add('border-primary');
+                const mInput = document.getElementById('selectedModelId');
+                if (mInput instanceof HTMLInputElement) mInput.value = card.dataset.model || '';
             });
         }
 
@@ -1528,26 +905,26 @@ $stream_output_enabled = $stream_output_enabled ?? false;
             const vidGrid = document.getElementById('video-models-grid');
             const mInput = document.getElementById('selectedModelId');
 
-            area.classList.add('d-none');
-            imgGrid.classList.add('d-none');
-            vidGrid.classList.add('d-none');
+            area?.classList.add('d-none');
+            imgGrid?.classList.add('d-none');
+            vidGrid?.classList.add('d-none');
 
             let placeholder = 'Message Gemini...';
             if (type === 'text') {
-                mInput.value = 'gemini-2.5-flash';
+                if (mInput instanceof HTMLInputElement) mInput.value = 'gemini-2.5-flash';
             } else {
-                area.classList.remove('d-none');
+                area?.classList.remove('d-none');
                 if (type === 'image') {
-                    imgGrid.classList.remove('d-none');
+                    imgGrid?.classList.remove('d-none');
                     placeholder = 'Describe the image...';
-                    imgGrid.querySelector('.model-card')?.click();
+                    imgGrid?.querySelector('.model-card')?.click();
                 } else if (type === 'video') {
-                    vidGrid.classList.remove('d-none');
+                    vidGrid?.classList.remove('d-none');
                     placeholder = 'Describe the video...';
-                    vidGrid.querySelector('.model-card')?.click();
+                    vidGrid?.querySelector('.model-card')?.click();
                 }
             }
-            if (tinymce.activeEditor) {
+            if (typeof tinymce !== 'undefined' && tinymce.activeEditor) {
                 tinymce.activeEditor.options.set('placeholder', placeholder);
             }
             document.getElementById('prompt')?.setAttribute('placeholder', placeholder);
@@ -1556,42 +933,57 @@ $stream_output_enabled = $stream_output_enabled ?? false;
         enableCodeFeatures() {
             if (typeof hljs !== 'undefined') hljs.highlightAll();
             document.querySelectorAll('pre code').forEach((block) => {
-                if (block.parentElement.querySelector('.copy-code-btn')) return;
+                if (!block.parentElement || block.parentElement.querySelector('.copy-code-btn')) return;
+                block.parentElement.classList.add('position-relative');
                 const btn = document.createElement('button');
-                btn.className = 'btn btn-sm btn-dark copy-code-btn';
-                btn.innerHTML = '<i class="bi bi-clipboard"></i>';
-                btn.onclick = (e) => {
+                btn.type = 'button';
+                btn.className = 'btn btn-sm btn-outline-secondary copy-code-btn position-absolute top-0 end-0 m-2';
+                btn.setAttribute('aria-label', 'Copy code');
+                const clip = document.createElement('i');
+                clip.className = 'bi bi-clipboard';
+                clip.setAttribute('aria-hidden', 'true');
+                btn.replaceChildren(clip);
+
+                btn.addEventListener('click', (e) => {
                     e.preventDefault();
-                    navigator.clipboard.writeText(block.innerText).then(() => {
-                        btn.classList.add('copied');
-                        btn.innerHTML = '<i class="bi bi-check-lg"></i>';
-                        setTimeout(() => {
-                            btn.innerHTML = '<i class="bi bi-clipboard"></i>';
-                            btn.classList.remove('copied');
-                        }, 2000);
+                    navigator.clipboard.writeText(block.textContent || '').then(() => {
+                        const check = document.createElement('i');
+                        check.className = 'bi bi-check-lg text-success';
+                        check.setAttribute('aria-hidden', 'true');
+                        btn.replaceChildren(check);
+                        window.setTimeout(() => btn.replaceChildren(clip.cloneNode(true)), 2000);
+                    }).catch((err) => {
+                        console.error('Copy code failed:', err);
+                        this.showToast('Failed to copy code.');
                     });
-                };
+                });
                 block.parentElement.appendChild(btn);
             });
         }
 
         setupDownloads() {
-            document.querySelectorAll('.download-action').forEach(btn => {
-                btn.onclick = (e) => {
+            document.querySelectorAll('.download-action').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
                     e.preventDefault();
-                    document.getElementById('dl_raw').value = document.getElementById('raw-response').value;
-                    document.getElementById('dl_format').value = e.target.dataset.format;
-                    document.getElementById('downloadForm').submit();
-                };
+                    const raw = document.getElementById('raw-response');
+                    const dlRaw = document.getElementById('dl_raw');
+                    const dlFmt = document.getElementById('dl_format');
+                    const dlForm = document.getElementById('downloadForm');
+                    if (raw instanceof HTMLTextAreaElement && dlRaw instanceof HTMLInputElement && dlFmt instanceof HTMLInputElement && dlForm instanceof HTMLFormElement) {
+                        dlRaw.value = raw.value;
+                        dlFmt.value = e.currentTarget.dataset.format || 'pdf';
+                        dlForm.submit();
+                    }
+                });
             });
             const mainCopyBtn = document.getElementById('copyFullResponseBtn');
-            if (mainCopyBtn) {
-                mainCopyBtn.onclick = () => this.copyContent('text', mainCopyBtn);
-                document.querySelectorAll('.copy-format-action').forEach(btn => {
-                    btn.onclick = (e) => {
+            if (mainCopyBtn instanceof HTMLButtonElement) {
+                mainCopyBtn.addEventListener('click', () => this.copyContent('text', mainCopyBtn));
+                document.querySelectorAll('.copy-format-action').forEach((btn) => {
+                    btn.addEventListener('click', (e) => {
                         e.preventDefault();
-                        this.copyContent(e.target.dataset.format, mainCopyBtn);
-                    };
+                        this.copyContent(e.currentTarget.dataset.format || 'text', mainCopyBtn);
+                    });
                 });
             }
         }
@@ -1599,9 +991,9 @@ $stream_output_enabled = $stream_output_enabled ?? false;
         copyContent(format, btn) {
             const raw = document.getElementById('raw-response');
             const body = document.getElementById('ai-response-body');
-            if (!raw || !body) return;
+            if (!(raw instanceof HTMLTextAreaElement) || !(body instanceof HTMLElement)) return;
 
-            let content;
+            let content = '';
             if (format === 'markdown') content = raw.value;
             else if (format === 'html') content = body.innerHTML;
             else {
@@ -1612,28 +1004,43 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                 if (thinkingBlock && !wasOpen) thinkingBlock.removeAttribute('open');
             }
 
-            if (!content.trim()) return this.showStatus('Nothing to copy.', 'warning');
+            if (!content.trim()) {
+                this.showStatus('Nothing to copy.', 'warning');
+                return;
+            }
             navigator.clipboard.writeText(content).then(() => {
                 this.showStatus('Copied!', 'success');
-                if (btn) {
-                    const original = btn.innerHTML;
-                    btn.innerHTML = '<i class="bi bi-check-lg"></i> Copied';
-                    setTimeout(() => btn.innerHTML = original, 2000);
+                if (btn instanceof HTMLButtonElement) {
+                    const original = Array.from(btn.childNodes).map((n) => n.cloneNode(true));
+                    const check = document.createElement('i');
+                    check.className = 'bi bi-check-lg me-1';
+                    check.setAttribute('aria-hidden', 'true');
+                    btn.replaceChildren(check, document.createTextNode('Copied'));
+                    window.setTimeout(() => btn.replaceChildren(...original), 2000);
                 }
+            }).catch((err) => {
+                console.error('Copy failed:', err);
+                this.showStatus('Clipboard permission denied.', 'danger');
             });
         }
 
         setupSettingsToggles() {
-            document.querySelectorAll('.setting-toggle').forEach(t => {
+            document.querySelectorAll('.setting-toggle').forEach((t) => {
                 t.addEventListener('change', async (e) => {
+                    const input = e.currentTarget;
+                    if (!(input instanceof HTMLInputElement)) return;
                     const fd = new FormData();
-                    fd.append('setting_key', e.target.dataset.key);
-                    fd.append('enabled', e.target.checked);
+                    fd.append('setting_key', input.dataset.key || '');
+                    fd.append('enabled', String(input.checked));
                     try {
                         const d = await this.app.sendAjax(APP_CONFIG.endpoints.settings, fd);
-                        if (d.status !== 'success') this.showStatus('Failed to save setting.', 'danger');
-                    } catch (e) {
-                        /* Handled */
+                        if (d.status !== 'success') {
+                            input.checked = !input.checked;
+                            this.showStatus('Failed to save setting.', 'danger');
+                        }
+                    } catch (err) {
+                        input.checked = !input.checked;
+                        this.showStatus(err instanceof Error ? err.message : 'Failed to save setting.', 'danger');
                     }
                 });
             });
@@ -1642,88 +1049,69 @@ $stream_output_enabled = $stream_output_enabled ?? false;
         ensureResultCard() {
             const existing = document.getElementById('results-card');
             const hasTextBody = document.getElementById('ai-response-body');
-
             if (existing && hasTextBody) return;
 
             if (existing) existing.remove();
             document.getElementById('empty-state')?.remove();
-            this.els.responseArea.insertAdjacentHTML('beforeend', ViewRenderer.renderResultCard());
+            this.els.responseArea?.appendChild(ViewRenderer.renderResultCard());
             this.setupDownloads();
         }
 
-        renderMediaCard(contentHtml, isProcessing = false) {
+        renderMediaCard(contentNode, isProcessing = false) {
             const existing = document.getElementById('results-card');
             if (existing) existing.remove();
             document.getElementById('empty-state')?.remove();
 
             const title = isProcessing ? 'Generating Content...' : 'Studio Output';
-            const wrapper = ViewRenderer.renderResultCard(true, title, isProcessing);
-            this.els.responseArea.insertAdjacentHTML('beforeend', wrapper);
-            const container = this.els.responseArea.querySelector('.media-output-container');
-            if (container) container.innerHTML = contentHtml;
-
+            const card = ViewRenderer.renderResultCard(true, title, isProcessing);
+            this.els.responseArea?.appendChild(card);
+            const container = card.querySelector('.media-output-container');
+            if (container instanceof HTMLElement && contentNode instanceof Node) {
+                container.replaceChildren(contentNode);
+            }
             this.scrollToBottom();
         }
 
         scrollToBottom() {
-            setTimeout(() => document.getElementById('results-card')?.scrollIntoView({
+            window.setTimeout(() => document.getElementById('results-card')?.scrollIntoView({
                 behavior: 'smooth',
                 block: 'nearest'
             }), 100);
         }
 
         setupMediaClickHandler() {
-            // Security: Event delegation - no inline onclick handlers
-            // Handles clicks on generated images/videos in a centralized, secure way
             document.addEventListener('click', (e) => {
-                const media = e.target.closest('.clickable-media');
-                if (media) {
+                const media = e.target instanceof Element ? e.target.closest('.clickable-media') : null;
+                if (media instanceof HTMLElement && media.dataset.url) {
                     e.preventDefault();
-                    const url = media.dataset.url;
-                    // Server already validated/sanitized URL in MediaController._sanitizeMediaUrl()
-                    // Safe to open with security flags
-                    window.open(url, '_blank', 'noopener,noreferrer');
+                    window.open(media.dataset.url, '_blank', 'noopener,noreferrer');
                 }
             });
         }
 
         renderAudio(url) {
             if (!url) return;
-            // Rule 5.1: Standardized feedback
-            document.getElementById('audio-player-container').innerHTML = ViewRenderer.renderAudioPlayer(url);
+            const container = document.getElementById('audio-player-container');
+            if (container instanceof HTMLElement) {
+                container.replaceChildren(ViewRenderer.renderAudioPlayer(url));
+            }
         }
 
-        /**
-         * RC-4: UIManager is the sole owner of all flash container writes.
-         * Handles server-rendered HTML fragments (as opposed to showStatus which wraps renderFlashMessage).
-         * @param {string} html - Server-rendered HTML string
-         */
         showServerFlash(html) {
-            if (this.els.flashContainer) this.els.flashContainer.innerHTML = html;
-        }
-
-        setupClearHistoryConfirm() {
-            document.getElementById('clearHistoryForm')?.addEventListener('submit', (e) => {
-                if (!confirm('Clear all history?')) e.preventDefault();
-            });
+            if (this.els.flashContainer instanceof HTMLElement) {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const nodes = Array.from(doc.body.childNodes);
+                this.els.flashContainer.replaceChildren(...nodes);
+            }
         }
     }
 
-    /**
-     * JobManager
-     * 
-     * Handles background media tasks, persistence, and polling.
-     * Decouples "Waiting" from "Interacting".
-     */
     class JobManager {
         constructor(app) {
             this.app = app;
             this.activeVideoOp = null;
-            this._polling = false; // RC-1: Guard against poll queue buildup
-            this.timers = {
-                poller: null,
-                ticker: null
-            };
+            this._polling = false;
+            this.timers = { poller: null, ticker: null };
         }
 
         init() {
@@ -1734,9 +1122,6 @@ $stream_output_enabled = $stream_output_enabled ?? false;
             return !!this.activeVideoOp;
         }
 
-        /**
-         * Scans for interrupted asynchronous jobs upon initialization.
-         */
         async checkActiveJob() {
             try {
                 const d = await this.app.sendAjax(APP_CONFIG.endpoints.activeJob);
@@ -1744,37 +1129,32 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                     this.startPolling(d.job.op_id, d.job.elapsed);
                 }
             } catch (e) {
-                console.warn('Failed to check active jobs', e);
+                console.warn('Failed to check active jobs:', e);
             }
         }
 
-        /**
-         * Initiates asynchronous polling for video generation.
-         */
         startPolling(opId, startElapsed = 0) {
-            this._stop(); // Clear any existing timers first
+            this._stop();
             this.activeVideoOp = opId;
             let elapsed = startElapsed;
 
-            // Render Initial Card
             this.app.ui.renderMediaCard(ViewRenderer.renderVideoProcessing(elapsed), true);
 
-            // 1. Ticker (Visual)
             let cachedContainer = null;
-            this.timers.ticker = setInterval(() => {
+            this.timers.ticker = window.setInterval(() => {
                 elapsed++;
                 if (!cachedContainer || !cachedContainer.isConnected) {
                     cachedContainer = document.querySelector('.media-output-container');
                 }
-                if (cachedContainer) cachedContainer.innerHTML = ViewRenderer.renderVideoProcessing(elapsed);
+                if (cachedContainer instanceof HTMLElement) {
+                    cachedContainer.replaceChildren(ViewRenderer.renderVideoProcessing(elapsed));
+                }
             }, 1000);
 
-            // 2. Poller (Network)
-            this.timers.poller = setInterval(() => this._poll(opId), 5000);
+            this.timers.poller = window.setInterval(() => this._poll(opId), 5000);
         }
 
         async _poll(opId) {
-            // RC-1: Skip if a poll is already in-flight (prevents queue buildup when polls take >5s)
             if (this._polling) return;
             this._polling = true;
 
@@ -1787,8 +1167,6 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                     this._stop();
                     this.app.ui.renderMediaCard(ViewRenderer.renderVideoPlayer(d.url));
                     this.app.ui.setLoading(false);
-
-                    // Show cost feedback
                     if (d.cost_deducted) {
                         this.app.ui.showStatus(`${APP_CONFIG.localization.currency} ${parseFloat(d.cost_deducted).toFixed(2)} deducted.`, 'success');
                     }
@@ -1797,7 +1175,7 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                 }
             } catch (e) {
                 this._stop();
-                this.app.ui.showStatus(e.message || 'Video processing failed.', 'danger');
+                this.app.ui.showStatus(e instanceof Error ? e.message : 'Video processing failed.', 'danger');
                 this.app.ui.setLoading(false);
             } finally {
                 this._polling = false;
@@ -1805,68 +1183,56 @@ $stream_output_enabled = $stream_output_enabled ?? false;
         }
 
         _stop() {
-            if (this.timers.ticker) clearInterval(this.timers.ticker);
-            if (this.timers.poller) clearInterval(this.timers.poller);
+            if (this.timers.ticker) window.clearInterval(this.timers.ticker);
+            if (this.timers.poller) window.clearInterval(this.timers.poller);
             this.activeVideoOp = null;
-            this._polling = false; // RC-1: Reset on explicit stop
+            this._polling = false;
         }
     }
 
-    /**
-     * Orchestrates user interaction flows.
-     * 
-     * Responsibilities:
-     * - Intercepts form submissions and synchronizes rich-text editors.
-     * - Routes requests between Text (Standard/SSE) and Media generation paths.
-     * - Manages UI visibility and input validation.
-     */
     class InteractionHandler {
         constructor(app) {
             this.app = app;
-            this.isSubmitting = false; // RC-3: Guard against double-submit (e.g. rapid Enter in TinyMCE)
+            this.isSubmitting = false;
+            this.currentContextFiles = [];
         }
+
         init() {
-            document.getElementById('geminiForm')?.addEventListener('submit', e => this.handleSubmit(e));
+            document.getElementById('geminiForm')?.addEventListener('submit', (e) => this.handleSubmit(e));
         }
 
         async handleSubmit(e) {
             e.preventDefault();
-            // RC-3: Prevent double-submit (form.requestSubmit() bypasses disabled button state)
             if (this.isSubmitting) return;
             this.isSubmitting = true;
 
-            const type = this.app.ui.els.genType.value;
+            const type = this.app.ui.els.genType?.value || 'text';
             if (typeof tinymce !== 'undefined') tinymce.triggerSave();
-            const prompt = this.app.ui.els.prompt.value.trim();
+            const prompt = this.app.ui.els.prompt?.value.trim() || '';
             if (!prompt && type === 'text') {
                 this.isSubmitting = false;
-                return this.app.ui.showToast('Please enter a prompt.');
+                this.app.ui.showToast('Please enter a prompt.');
+                return;
             }
 
-            // Capture currently attached files for Context Visibility
-            this.currentContextFiles = Array.from(document.querySelectorAll('.file-chip .file-name')).map(el => el.textContent);
+            this.currentContextFiles = Array.from(document.querySelectorAll('.file-chip .file-name')).map((el) => el.textContent || '');
 
             this.app.ui.setLoading(true);
             const fd = new FormData(this.app.ui.els.form);
 
-            // --- OPTIMISTIC UI ---
             if (type === 'text') {
                 this.app.ui.ensureResultCard();
-
-                // 1. Show Skeleton / Thinking State
                 const bodyEl = document.getElementById('ai-response-body');
-                if (bodyEl) {
-                    bodyEl.innerHTML = ViewRenderer.renderTextSkeleton();
+                if (bodyEl instanceof HTMLElement) {
+                    bodyEl.replaceChildren(ViewRenderer.renderTextSkeleton());
                 }
 
-                // 2. Optimistic History Append
-                // Immediately show the interaction in the sidebar as "Pending"
                 this.app.history.addItem({
                     id: 'pending-' + Date.now(),
                     timestamp: new Date().toISOString(),
                     user_input: prompt,
                     context_files: this.currentContextFiles
-                }, ''); // Empty AI output intentionally
+                }, '');
 
                 this.app.ui.scrollToBottom();
             }
@@ -1881,52 +1247,52 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                 } else {
                     await this.generateMedia(fd);
                 }
-            } catch (e) {
-                // UI error is shown inside the handlers themselves
+            } catch (err) {
+                console.error('Generation failed:', err);
+                this.app.ui.setError(err instanceof Error ? err.message : 'Generation failed.');
             } finally {
-                // Video processing handles its own loading state removal (via JobManager polling completion)
                 if (type !== 'video') {
                     this.app.ui.setLoading(false);
                 }
-                this.isSubmitting = false; // RC-3: Release guard
+                this.isSubmitting = false;
             }
         }
 
-        /**
-         * Orchestrates standard (non-streaming) text generation.
-         */
         async generateText(fd) {
             this.app.ui.ensureResultCard();
             try {
                 const d = await this.app.sendAjax(APP_CONFIG.endpoints.generate, fd);
                 if (d.status === 'success') {
-                    document.getElementById('ai-response-body').innerHTML = d.result;
-                    document.getElementById('raw-response').value = d.raw_result;
+                    const body = document.getElementById('ai-response-body');
+                    const raw = document.getElementById('raw-response');
+                    if (body instanceof HTMLElement) {
+                        const doc = new DOMParser().parseFromString(d.result || '', 'text/html');
+                        body.replaceChildren(...Array.from(doc.body.childNodes));
+                    }
+                    if (raw instanceof HTMLTextAreaElement) raw.value = d.raw_result || '';
                     this.app.ui.enableCodeFeatures();
                     this.app.ui.scrollToBottom();
                     if (d.flash_html) this.app.ui.showServerFlash(d.flash_html);
                     this.app.ui.renderAudio(d.audio_url);
 
-                    if (d.new_interaction_id) this.app.history.addItem({
-                        id: d.new_interaction_id,
-                        timestamp: d.timestamp,
-                        user_input: d.user_input,
-                        context_files: this.currentContextFiles
-                    }, d.raw_result);
-
+                    if (d.new_interaction_id) {
+                        this.app.history.addItem({
+                            id: d.new_interaction_id,
+                            timestamp: d.timestamp,
+                            user_input: d.user_input,
+                            context_files: this.currentContextFiles
+                        }, d.raw_result);
+                    }
                     if (d.used_interaction_ids) this.app.history.highlightContext(d.used_interaction_ids);
                 } else {
                     this.app.ui.setError(d.message || 'Generation failed.');
                 }
             } catch (e) {
-                this.app.ui.setError(e.message || 'An error occurred during generation.');
+                this.app.ui.setError(e instanceof Error ? e.message : 'An error occurred during generation.');
             }
             this.app.uploader.clear();
         }
 
-        /**
-         * Orchestrates media (Image/Video) generation.
-         */
         async generateMedia(fd) {
             if (this.app.jobs.isActive()) {
                 this.app.ui.showStatus('You have a pending video generation. Please wait.', 'warning');
@@ -1943,28 +1309,15 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                 } else if (d.type === 'video') {
                     this.app.jobs.startPolling(d.op_id);
                 }
-
                 if (d.flash_html) this.app.ui.showServerFlash(d.flash_html);
             } catch (e) {
-                this.app.ui.setError(e.message || 'Media Generation Failed');
+                this.app.ui.setError(e instanceof Error ? e.message : 'Media Generation Failed');
                 this.app.ui.setLoading(false);
             }
             this.app.uploader.clear();
         }
     }
 
-    /**
-     * StreamHandler
-     * 
-     * Manages Server-Sent Events (SSE) for real-time AI responses.
-     * 
-     * Core Complexity:
-     * - Chunk Parsing: Decodes binary stream chunks into text.
-     * - Event Splitting: Separates `data: {...}` lines from the stream buffer.
-     * - JSON Validation: Safely parses partial/full JSON objects.
-     * - Dual-Mode Rendering: Distinguishes between 'thought' (reasoning models) and 'text' (final answer) 
-     *   to render them in separate UI blocks (folding details vs markdown body).
-     */
     class StreamHandler {
         constructor(app) {
             this.app = app;
@@ -1982,23 +1335,25 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                 audio: document.getElementById('audio-player-container')
             };
 
-            els.raw.value = '';
-            els.audio.innerHTML = '';
+            if (els.raw instanceof HTMLTextAreaElement) els.raw.value = '';
+            if (els.audio instanceof HTMLElement) els.audio.replaceChildren();
 
-            // Reset state for new stream
             this.buffer = '';
             this.firstChunk = true;
 
             try {
-                if (!formData.has(APP_CONFIG.csrfName)) formData.append(APP_CONFIG.csrfName, this.app.csrfHash);
+                if (!formData.has(APP_CONFIG.csrfName)) formData.append(APP_CONFIG.csrfName, window.getCSRFToken());
                 const response = await fetch(APP_CONFIG.endpoints.stream, {
                     method: 'POST',
-                    body: formData
+                    body: formData,
+                    headers: {
+                        'X-CSRF-TOKEN': window.getCSRFToken()
+                    }
                 });
 
                 if (response.status === 403) {
                     try {
-                        const d = await response.clone().json(); // Clone because body might be consumed
+                        const d = await response.clone().json();
                         if (d.redirect) {
                             window.location.href = d.redirect;
                             return;
@@ -2006,9 +1361,8 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                     } catch (e) {
                         console.warn('SSE 403: Could not parse redirect body.', e);
                     }
-
-                    this.app.ui.showToast('Session updated or expired. Reloading...', 'warning');
-                    setTimeout(() => window.location.reload(), 2000);
+                    this.app.ui.showToast('Session updated or expired. Reloading...');
+                    window.setTimeout(() => window.location.reload(), 2000);
                     return;
                 }
 
@@ -2017,47 +1371,34 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                 let accum = '';
 
                 while (true) {
-                    const {
-                        value,
-                        done
-                    } = await reader.read();
+                    const { value, done } = await reader.read();
                     if (done) break;
-                    const chunk = decoder.decode(value, {
-                        stream: true
-                    });
-
-                    // Buffer and process lines
+                    const chunk = decoder.decode(value, { stream: true });
                     this.buffer += chunk;
                     const lines = this.buffer.split('\n');
-                    // Keep the last partial line in the buffer
-                    this.buffer = lines.pop();
-
+                    this.buffer = lines.pop() || '';
                     accum = this.processLines(lines, accum, els);
                 }
 
-                // Process any remaining buffer (though SSE should end with newline)
                 if (this.buffer.trim()) {
                     accum = this.processLines([this.buffer], accum, els);
                 }
-
-                // accum holds the final full text; history sync handled inline via d.new_interaction_id events
                 this.app.ui.enableCodeFeatures();
             } catch (e) {
+                console.error('Stream error:', e);
                 this.app.ui.setError('Stream Connection Lost.');
             }
             this.app.uploader.clear();
         }
 
         processLines(lines, accum, els) {
-            lines.forEach(line => {
+            lines.forEach((line) => {
                 if (!line.startsWith('data: ')) return;
-
                 try {
                     const d = JSON.parse(line.substring(6));
 
-                    // First data chunk removes the skeleton
                     if (this.firstChunk && (d.thought || d.text)) {
-                        els.body.querySelector('.loading-skeleton')?.remove();
+                        els.body?.querySelector('.loading-skeleton')?.remove();
                         this.firstChunk = false;
                     }
 
@@ -2068,7 +1409,7 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                     }
 
                     if (d.error) this.app.ui.setError(d.error);
-                    if (d.cost) this.app.ui.els.flashContainer.innerHTML = ViewRenderer.renderFlashMessage(`${APP_CONFIG.localization.currency} ${parseFloat(d.cost).toFixed(2)} deducted.`, 'success');
+                    if (d.cost) this.app.ui.showStatus(`${APP_CONFIG.localization.currency} ${parseFloat(d.cost).toFixed(2)} deducted.`, 'success');
                     if (d.audio_url) this.app.ui.renderAudio(d.audio_url);
                     if (d.csrf_token) this.app.refreshCsrf(d.csrf_token);
 
@@ -2084,13 +1425,14 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                         this.app.history.highlightContext(d.used_interaction_ids);
                     }
                 } catch (e) {
-                    console.error("Stream parse error", e, line);
+                    console.error('Stream parse error:', e, line);
                 }
             });
             return accum;
         }
 
         _handleThoughtChunk(els, thoughtText) {
+            if (!(els.body instanceof HTMLElement) || !(els.raw instanceof HTMLTextAreaElement)) return;
             this._ensureThinkingBlock(els.body);
             const content = els.body.querySelector('.thinking-block .thinking-content');
             if (content) content.textContent += thoughtText;
@@ -2102,6 +1444,7 @@ $stream_output_enabled = $stream_output_enabled ?? false;
         }
 
         _handleTextChunk(els, accum, textChunk) {
+            if (!(els.body instanceof HTMLElement) || !(els.raw instanceof HTMLTextAreaElement)) return accum;
             accum += textChunk;
             if (els.raw.value.includes('=== THINKING PROCESS ===') && !els.raw.value.includes('=== ANSWER ===')) {
                 els.raw.value += '\n\n=== ANSWER ===\n\n';
@@ -2110,13 +1453,17 @@ $stream_output_enabled = $stream_output_enabled ?? false;
             const block = els.body.querySelector('.thinking-block');
             const wasOpen = block ? block.open : false;
 
-            els.body.innerHTML = marked.parse(accum);
-            els.raw.value += textChunk;
+            const parsedHtml = typeof marked !== 'undefined' ? marked.parse(accum) : accum;
+            const doc = new DOMParser().parseFromString(parsedHtml, 'text/html');
+            const nodes = Array.from(doc.body.childNodes);
 
             if (block) {
                 block.open = wasOpen;
-                els.body.insertBefore(block, els.body.firstChild);
+                els.body.replaceChildren(block, ...nodes);
+            } else {
+                els.body.replaceChildren(...nodes);
             }
+            els.raw.value += textChunk;
             return accum;
         }
 
@@ -2124,72 +1471,63 @@ $stream_output_enabled = $stream_output_enabled ?? false;
             if (bodyEl.querySelector('.thinking-block')) return;
             const details = document.createElement('details');
             details.className = 'thinking-block mb-3';
-            details.innerHTML = '<summary class="cursor-pointer text-muted fw-bold small">Thinking Process</summary><div class="thinking-content fst-italic text-muted p-2 border-start mt-1 small"></div>';
+            const summary = document.createElement('summary');
+            summary.className = 'text-body-secondary fw-semibold small';
+            summary.textContent = 'Thinking Process';
+            const content = document.createElement('div');
+            content.className = 'thinking-content fst-italic text-body-secondary p-2 border-start mt-1 small';
+            details.append(summary, content);
             bodyEl.insertBefore(details, bodyEl.firstChild);
         }
     }
 
-    /**
-     * Manages multimodal resource uploads.
-     * 
-     * Implementation details:
-     * - Sequential queueing to prevent server resource exhaustion.
-     * - Real-time UI updates for upload progress and validation status.
-     * - Automatic hidden field injection for main form synchronization.
-     */
     class MediaUploader {
         constructor(app) {
             this.app = app;
             this.queue = [];
             this.isUploading = false;
         }
+
         init() {
             const area = document.getElementById('mediaUploadArea');
             const inp = document.getElementById('media-input-trigger');
-            if (!area) return;
+            if (!area || !(inp instanceof HTMLInputElement)) return;
 
-            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(e => area.addEventListener(e, ev => {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((evName) => area.addEventListener(evName, (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
             }));
-            ['dragenter', 'dragover'].forEach(e => area.addEventListener(e, () => area.classList.add('dragover')));
-            ['dragleave', 'drop'].forEach(e => area.addEventListener(e, () => area.classList.remove('dragover')));
+            ['dragenter', 'dragover'].forEach((evName) => area.addEventListener(evName, () => area.classList.add('border-primary')));
+            ['dragleave', 'drop'].forEach((evName) => area.addEventListener(evName, () => area.classList.remove('border-primary')));
 
-            area.addEventListener('drop', e => this.handleFiles(e.dataTransfer.files));
-            inp.addEventListener('change', e => {
+            area.addEventListener('drop', (e) => this.handleFiles(e.dataTransfer.files));
+            inp.addEventListener('change', (e) => {
                 this.handleFiles(e.target.files);
                 inp.value = '';
             });
-            document.getElementById('upload-list-wrapper')?.addEventListener('click', e => {
-                const btn = e.target.closest('.remove-btn');
-                if (btn) this.removeFile(btn);
+            document.getElementById('upload-list-wrapper')?.addEventListener('click', (e) => {
+                const btn = e.target instanceof Element ? e.target.closest('.remove-btn') : null;
+                if (btn instanceof HTMLButtonElement) this.removeFile(btn);
             });
         }
 
         handleFiles(files) {
             if ((files.length + document.querySelectorAll('.file-chip').length) > APP_CONFIG.limits.maxFiles) {
-                return this.app.ui.showStatus(`File limit reached (Max: ${APP_CONFIG.limits.maxFiles} files)`, 'warning');
+                this.app.ui.showStatus(`File limit reached (Max: ${APP_CONFIG.limits.maxFiles} files)`, 'warning');
+                return;
             }
-            Array.from(files).forEach(f => {
+            const wrapper = document.getElementById('upload-list-wrapper');
+            Array.from(files).forEach((f) => {
                 if (APP_CONFIG.limits.supportedTypes.includes(f.type) && f.size <= APP_CONFIG.limits.maxFileSize) {
-                    const id = Math.random().toString(36).substr(2, 9);
-                    const el = document.createElement('div');
-                    el.innerHTML = ViewRenderer.renderFileChip(f, id);
-                    const chip = el.firstElementChild;
-                    document.getElementById('upload-list-wrapper').appendChild(chip);
-                    this.queue.push({
-                        file: f,
-                        id: id,
-                        ui: chip
-                    });
-                } else {
-                    // Specific validation error messages
-                    if (!APP_CONFIG.limits.supportedTypes.includes(f.type)) {
-                        this.app.ui.showStatus(`Unsupported file type: ${f.name}`, 'danger');
-                    } else if (f.size > APP_CONFIG.limits.maxFileSize) {
-                        const maxMB = (APP_CONFIG.limits.maxFileSize / (1024 * 1024)).toFixed(1);
-                        this.app.ui.showStatus(`File too large: ${f.name} (Max: ${maxMB}MB)`, 'danger');
-                    }
+                    const id = Math.random().toString(36).substring(2, 11);
+                    const chip = ViewRenderer.renderFileChip(f, id);
+                    wrapper?.appendChild(chip);
+                    this.queue.push({ file: f, id: id, ui: chip });
+                } else if (!APP_CONFIG.limits.supportedTypes.includes(f.type)) {
+                    this.app.ui.showStatus(`Unsupported file type: ${f.name}`, 'danger');
+                } else if (f.size > APP_CONFIG.limits.maxFileSize) {
+                    const maxMB = (APP_CONFIG.limits.maxFileSize / (1024 * 1024)).toFixed(1);
+                    this.app.ui.showStatus(`File too large: ${f.name} (Max: ${maxMB}MB)`, 'danger');
                 }
             });
             if (this.queue.length) this.processQueue();
@@ -2207,13 +1545,12 @@ $stream_output_enabled = $stream_output_enabled ?? false;
 
             try {
                 const r = await this.app.sendAjax(APP_CONFIG.endpoints.upload, fd);
-                // RC-2: User may have removed the chip while this upload was in-flight.
-                // If cancelled, do not update UI or inject the hidden input for this file.
                 if (job.cancelled) return;
 
                 if (r.status === 'success') {
                     this.updateChipStatus(job.ui, 'success');
-                    job.ui.querySelector('.remove-btn').dataset.serverFileId = r.file_id;
+                    const rem = job.ui.querySelector('.remove-btn');
+                    if (rem instanceof HTMLElement) rem.dataset.serverFileId = r.file_id;
                     this.appendHiddenInput(r.file_id, job.id);
                 } else {
                     throw new Error(r.message || 'Upload failed');
@@ -2221,7 +1558,7 @@ $stream_output_enabled = $stream_output_enabled ?? false;
             } catch (e) {
                 if (!job.cancelled) {
                     this.updateChipStatus(job.ui, 'error');
-                    this.app.ui.showStatus(e.message || 'Upload failed', 'danger');
+                    this.app.ui.showStatus(e instanceof Error ? e.message : 'Upload failed', 'danger');
                 }
             } finally {
                 this.isUploading = false;
@@ -2230,12 +1567,13 @@ $stream_output_enabled = $stream_output_enabled ?? false;
         }
 
         updateChipStatus(ui, status) {
-            ui.querySelector('.progress-ring').remove();
-            ui.querySelector('.remove-btn').classList.remove('disabled');
+            ui.querySelector('.progress-ring')?.remove();
+            ui.querySelector('.remove-btn')?.classList.remove('disabled');
             const i = document.createElement('i');
-            i.className = status === 'success' ? 'bi bi-check-circle-fill text-success me-2' : 'bi bi-exclamation-circle-fill text-danger me-2';
+            i.className = status === 'success' ? 'bi bi-check-circle-fill text-success' : 'bi bi-exclamation-circle-fill text-danger';
+            i.setAttribute('aria-hidden', 'true');
             ui.prepend(i);
-            ui.style.borderColor = status === 'success' ? 'var(--bs-success)' : 'var(--bs-danger)';
+            ui.classList.add(status === 'success' ? 'border-success' : 'border-danger');
         }
 
         appendHiddenInput(fileId, jobId) {
@@ -2244,118 +1582,144 @@ $stream_output_enabled = $stream_output_enabled ?? false;
             hidden.name = 'uploaded_media[]';
             hidden.value = fileId;
             hidden.id = `input-${jobId}`;
-            document.getElementById('uploaded-files-container').appendChild(hidden);
+            document.getElementById('uploaded-files-container')?.appendChild(hidden);
         }
 
         async removeFile(btn) {
             const fid = btn.dataset.serverFileId;
             const jobId = btn.dataset.id;
-            btn.closest('.file-chip').remove();
+            btn.closest('.file-chip')?.remove();
             document.getElementById(`input-${jobId}`)?.remove();
 
-            // RC-2: Mark any queued (not-yet-started) job as cancelled so the upload
-            // path won't inject an orphaned hidden input after the chip is gone.
-            const queued = this.queue.find(j => j.id === jobId);
+            const queued = this.queue.find((j) => j.id === jobId);
             if (queued) queued.cancelled = true;
 
             if (fid) {
                 const fd = new FormData();
                 fd.append('file_id', fid);
-                this.app.sendAjax(APP_CONFIG.endpoints.deleteMedia, fd).catch(() => {});
+                try {
+                    await this.app.sendAjax(APP_CONFIG.endpoints.deleteMedia, fd);
+                } catch (err) {
+                    console.error('Failed to delete uploaded media:', err);
+                    this.app.ui.showToast('Failed to remove attachment from server.');
+                }
             }
         }
 
         clear() {
-            document.getElementById('upload-list-wrapper').innerHTML = '';
-            document.getElementById('uploaded-files-container').innerHTML = '';
+            document.getElementById('upload-list-wrapper')?.replaceChildren();
+            document.getElementById('uploaded-files-container')?.replaceChildren();
             this.queue = [];
         }
     }
 
-    /**
-     * Manages saved prompt template CRUD operations.
-     */
     class PromptManager {
         constructor(app) {
             this.app = app;
         }
+
         init() {
             document.getElementById('usePromptBtn')?.addEventListener('click', () => {
                 const sel = document.getElementById('savedPrompts');
-                if (!sel?.value) return;
-                if (tinymce.get('prompt')) tinymce.get('prompt').setContent(sel.value);
-                else document.getElementById('prompt').value = sel.value;
+                if (!(sel instanceof HTMLSelectElement) || !sel.value) return;
+                if (typeof tinymce !== 'undefined' && tinymce.get('prompt')) {
+                    tinymce.get('prompt').setContent(sel.value);
+                } else {
+                    const p = document.getElementById('prompt');
+                    if (p instanceof HTMLTextAreaElement) p.value = sel.value;
+                }
             });
+
             const sel = document.getElementById('savedPrompts');
             const delBtn = document.getElementById('deletePromptBtn');
-            if (sel && delBtn) {
-                sel.onchange = () => delBtn.disabled = !sel.value;
-                delBtn.onclick = () => this.deletePrompt(sel);
+            if (sel instanceof HTMLSelectElement && delBtn instanceof HTMLButtonElement) {
+                sel.addEventListener('change', () => { delBtn.disabled = !sel.value; });
+                delBtn.addEventListener('click', () => this.deletePrompt(sel));
             }
+
             const form = document.querySelector('#savePromptModal form');
-            if (form) {
-                document.getElementById('savePromptModal').addEventListener('show.bs.modal', () => {
-                    const editor = tinymce.get('prompt');
-                    document.getElementById('modalPromptText').value = editor ? editor.getContent() : document.getElementById('prompt').value;
+            if (form instanceof HTMLFormElement) {
+                document.getElementById('savePromptModal')?.addEventListener('show.bs.modal', () => {
+                    const editor = typeof tinymce !== 'undefined' ? tinymce.get('prompt') : null;
+                    const modalText = document.getElementById('modalPromptText');
+                    const promptEl = document.getElementById('prompt');
+                    if (modalText instanceof HTMLTextAreaElement) {
+                        modalText.value = editor ? editor.getContent() : (promptEl instanceof HTMLTextAreaElement ? promptEl.value : '');
+                    }
                 });
-                form.onsubmit = async (e) => {
+                form.addEventListener('submit', async (e) => {
                     e.preventDefault();
                     const m = bootstrap.Modal.getInstance(document.getElementById('savePromptModal'));
                     try {
                         const d = await this.app.sendAjax(form.action, new FormData(form));
                         if (d.status === 'success') {
-                            m.hide();
+                            m?.hide();
                             this.app.ui.showStatus('Prompt saved!', 'success');
                             if (d.prompt) this.addPromptToUI(d.prompt);
-                            e.target.reset();
-                        } else this.app.ui.showStatus('Failed to save.', 'danger');
-                    } catch (e) {
-                        this.app.ui.showStatus('Error saving prompt', 'danger');
+                            form.reset();
+                        } else {
+                            this.app.ui.showStatus(d.message || 'Failed to save.', 'danger');
+                        }
+                    } catch (err) {
+                        this.app.ui.showStatus(err instanceof Error ? err.message : 'Error saving prompt.', 'danger');
                     }
-                };
+                });
             }
         }
+
         addPromptToUI(prompt) {
             const select = document.getElementById('savedPrompts');
-            document.getElementById('savedPromptsContainer').classList.remove('d-none');
-            document.getElementById('no-prompts-alert').classList.add('d-none');
-            const option = document.createElement('option');
-            option.value = prompt.prompt_text;
-            option.dataset.id = prompt.id;
-            option.textContent = prompt.title;
-            select.appendChild(option);
-        }
-        async deletePrompt(sel) {
-            if (!sel.value || !confirm('Delete this prompt?')) return;
-            try {
-                const id = sel.options[sel.selectedIndex].dataset.id;
-                const d = await this.app.sendAjax(APP_CONFIG.endpoints.deletePromptBase + id);
-                if (d.status === 'success') {
-                    this.app.ui.showStatus('Prompt deleted', 'success');
-                    sel.querySelector(`option[data-id="${id}"]`)?.remove();
-                } else this.app.ui.showStatus('Delete failed', 'danger');
-            } catch (e) {
-                this.app.ui.showStatus('Error deleting prompt', 'danger');
+            document.getElementById('savedPromptsContainer')?.classList.remove('d-none');
+            document.getElementById('no-prompts-alert')?.classList.add('d-none');
+            if (select instanceof HTMLSelectElement) {
+                const option = document.createElement('option');
+                option.value = prompt.prompt_text;
+                option.dataset.id = prompt.id;
+                option.textContent = prompt.title;
+                select.appendChild(option);
             }
+        }
+
+        deletePrompt(sel) {
+            if (!sel.value) return;
+            const confirmModalEl = document.getElementById('confirmActionModal');
+            const confirmMsgEl = document.getElementById('confirmActionModalMessage');
+            const confirmBtnEl = document.getElementById('confirmActionModalBtn');
+            if (!(confirmModalEl instanceof HTMLElement) || !(confirmMsgEl instanceof HTMLElement) || !(confirmBtnEl instanceof HTMLButtonElement)) {
+                return;
+            }
+            confirmMsgEl.textContent = 'Delete this saved prompt?';
+            const modal = bootstrap.Modal.getOrCreateInstance(confirmModalEl);
+            const onConfirm = async () => {
+                confirmBtnEl.removeEventListener('click', onConfirm);
+                modal.hide();
+                try {
+                    const id = sel.options[sel.selectedIndex].dataset.id;
+                    const d = await this.app.sendAjax(APP_CONFIG.endpoints.deletePromptBase + id);
+                    if (d.status === 'success') {
+                        this.app.ui.showStatus('Prompt deleted.', 'success');
+                        sel.querySelector(`option[data-id="${id}"]`)?.remove();
+                    } else {
+                        this.app.ui.showStatus('Delete failed.', 'danger');
+                    }
+                } catch (e) {
+                    this.app.ui.showStatus(e instanceof Error ? e.message : 'Error deleting prompt.', 'danger');
+                }
+            };
+            confirmBtnEl.addEventListener('click', onConfirm, { once: true });
+            modal.show();
         }
     }
 
-    /**
-     * Handles conversational history and temporal grouping.
-     * 
-     * Functional scope:
-     * - Paginated retrieval to optimize sidebar performance.
-     * - Temporal categorization (e.g., Today, Yesterday).
-     * - Visual context highlighting for referred interactions.
-     */
     class HistoryManager {
         static HISTORY_PAGE_SIZE = 5;
+
         constructor(app) {
             this.app = app;
             this.listEl = document.getElementById('history-list');
             this.loadingEl = document.getElementById('memory-loading');
             this.isLoaded = false;
-            this.isEmpty = true; // Tracks whether list has real items; avoids fragile DOM class inspection
+            this.isEmpty = true;
             this.offset = 0;
             this.limit = HistoryManager.HISTORY_PAGE_SIZE;
             this.hasMore = true;
@@ -2366,84 +1730,87 @@ $stream_output_enabled = $stream_output_enabled ?? false;
             document.getElementById('memory-tab')?.addEventListener('shown.bs.tab', () => {
                 if (!this.isLoaded) this.fetchHistory();
             });
-            this.listEl.addEventListener('click', (e) => {
-                const delBtn = e.target.closest('.delete-memory-btn');
-                if (delBtn) {
+            this.listEl?.addEventListener('click', (e) => {
+                const target = e.target instanceof Element ? e.target : null;
+                if (!target) return;
+
+                const delBtn = target.closest('.delete-memory-btn');
+                if (delBtn instanceof HTMLElement) {
                     e.stopPropagation();
                     this.deleteItem(delBtn.dataset.id);
                     return;
                 }
-                const loadBtn = e.target.closest('.load-more-btn');
-                if (loadBtn) {
+                const loadBtn = target.closest('.load-more-btn');
+                if (loadBtn instanceof HTMLElement) {
                     e.preventDefault();
                     this.loadMore();
                     return;
                 }
 
-                // Allow tap to full display of content
-                const item = e.target.closest('.memory-item');
-                if (item) {
-                    const truncates = item.querySelectorAll('.text-truncate');
-                    if (truncates.length > 0) {
-                        truncates.forEach(el => {
-                            el.classList.remove('text-truncate');
-                            el.style.whiteSpace = 'normal';
-                        });
-                    } else {
-                        const expanded = item.querySelectorAll('[style*="white-space: normal"]');
-                        expanded.forEach(el => {
-                            el.classList.add('text-truncate');
-                            el.style.whiteSpace = '';
-                        });
-                    }
+                const item = target.closest('.memory-item');
+                if (item instanceof HTMLElement) {
+                    item.querySelectorAll('.small').forEach((el) => {
+                        el.classList.toggle('text-truncate');
+                    });
                 }
             });
         }
 
+        loadMore() {
+            this.fetchHistory(true);
+        }
+
         async fetchHistory(append = false) {
             if (!append) {
-                this.loadingEl.classList.remove('d-none');
-                this.listEl.classList.add('d-none');
+                this.loadingEl?.classList.remove('d-none');
+                this.listEl?.classList.add('d-none');
             }
-            const loadMoreBtn = this.listEl.querySelector('.load-more-btn');
-            if (append && loadMoreBtn) {
+            const loadMoreBtn = this.listEl?.querySelector('.load-more-btn');
+            if (append && loadMoreBtn instanceof HTMLButtonElement) {
                 loadMoreBtn.disabled = true;
-                loadMoreBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Loading...';
+                const spinner = document.createElement('span');
+                spinner.className = 'spinner-border spinner-border-sm me-2';
+                spinner.setAttribute('role', 'status');
+                spinner.setAttribute('aria-hidden', 'true');
+                loadMoreBtn.replaceChildren(spinner, document.createTextNode('Loading...'));
             }
             try {
                 const fd = new FormData();
-                fd.append('limit', this.limit);
-                fd.append('offset', this.offset);
+                fd.append('limit', String(this.limit));
+                fd.append('offset', String(this.offset));
                 const d = await this.app.sendAjax(APP_CONFIG.endpoints.history, fd);
                 if (d.status === 'success') {
                     this.renderList(d.history, append);
                     this.isLoaded = true;
-                    if (d.history.length > 0) this.isEmpty = false; // Sync flag after fetch
+                    if (d.history.length > 0) this.isEmpty = false;
                     this.offset += d.history.length;
                     this.hasMore = d.history.length === this.limit;
                     this.updateLoadMoreButton();
                 }
             } catch (e) {
-                if (!append) this.listEl.innerHTML = ViewRenderer.renderErrorHistory();
+                if (!append && this.listEl) this.listEl.replaceChildren(ViewRenderer.renderErrorHistory());
             } finally {
                 if (!append) {
-                    this.loadingEl.classList.add('d-none');
-                    this.listEl.classList.remove('d-none');
+                    this.loadingEl?.classList.add('d-none');
+                    this.listEl?.classList.remove('d-none');
                 }
             }
         }
 
         renderList(items, append = false) {
+            if (!this.listEl) return;
             if (!items || items.length === 0) {
-                if (!append) this.listEl.innerHTML = ViewRenderer.renderEmptyHistory();
+                if (!append) this.listEl.replaceChildren(ViewRenderer.renderEmptyHistory());
                 return;
             }
             if (!append) {
-                this.listEl.innerHTML = '';
+                this.listEl.replaceChildren();
                 this.currentLastDate = '';
-            } else document.querySelector('.load-more-btn')?.remove();
+            } else {
+                this.listEl.querySelector('.load-more-btn')?.closest('div')?.remove();
+            }
 
-            items.forEach(item => {
+            items.forEach((item) => {
                 const date = this.formatDate(item.timestamp);
                 if (date !== this.currentLastDate) {
                     this.listEl.appendChild(ViewRenderer.renderHistoryHeader(date));
@@ -2454,93 +1821,87 @@ $stream_output_enabled = $stream_output_enabled ?? false;
         }
 
         updateLoadMoreButton() {
-            document.querySelector('.load-more-btn')?.closest('div')?.remove();
-            if (this.hasMore) this.listEl.appendChild(ViewRenderer.renderLoadMoreButton());
+            this.listEl?.querySelector('.load-more-btn')?.closest('div')?.remove();
+            if (this.hasMore) this.listEl?.appendChild(ViewRenderer.renderLoadMoreButton());
         }
 
         formatDate(ts) {
             const date = (typeof ts === 'string' && ts.includes(' ')) ? new Date(ts.replace(' ', 'T')) : new Date(ts);
             if (isNaN(date.getTime())) return 'Today';
-            return date.toLocaleDateString(undefined, {
-                weekday: 'short',
-                month: 'short',
-                day: 'numeric'
-            });
+            return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
         }
 
-        async deleteItem(id) {
-            if (!confirm('Forget this interaction?')) return;
-            const el = this.listEl.querySelector(`.memory-item[data-id="${id}"]`);
-            if (el) el.style.opacity = '0.5';
-            const fd = new FormData();
-            fd.append('unique_id', id);
-            try {
-                const d = await this.app.sendAjax(APP_CONFIG.endpoints.deleteHistory, fd);
-                if (d.status === 'success') el?.remove();
-                else {
-                    if (el) el.style.opacity = '1';
-                    this.app.ui.showStatus('Failed to delete.', 'danger');
-                }
-            } catch (e) {
-                if (el) el.style.opacity = '1';
-                this.app.ui.showStatus('Error deleting item.', 'danger');
+        deleteItem(id) {
+            if (!id) return;
+            const confirmModalEl = document.getElementById('confirmActionModal');
+            const confirmMsgEl = document.getElementById('confirmActionModalMessage');
+            const confirmBtnEl = document.getElementById('confirmActionModalBtn');
+            if (!(confirmModalEl instanceof HTMLElement) || !(confirmMsgEl instanceof HTMLElement) || !(confirmBtnEl instanceof HTMLButtonElement)) {
+                return;
             }
+            confirmMsgEl.textContent = 'Forget this interaction?';
+            const modal = bootstrap.Modal.getOrCreateInstance(confirmModalEl);
+            const onConfirm = async () => {
+                confirmBtnEl.removeEventListener('click', onConfirm);
+                modal.hide();
+                const el = this.listEl?.querySelector(`.memory-item[data-id="${id}"]`);
+                if (el instanceof HTMLElement) el.classList.add('opacity-50');
+                const fd = new FormData();
+                fd.append('unique_id', id);
+                try {
+                    const d = await this.app.sendAjax(APP_CONFIG.endpoints.deleteHistory, fd);
+                    if (d.status === 'success') {
+                        el?.remove();
+                    } else {
+                        if (el instanceof HTMLElement) el.classList.remove('opacity-50');
+                        this.app.ui.showStatus('Failed to delete.', 'danger');
+                    }
+                } catch (e) {
+                    if (el instanceof HTMLElement) el.classList.remove('opacity-50');
+                    this.app.ui.showStatus('Error deleting item.', 'danger');
+                }
+            };
+            confirmBtnEl.addEventListener('click', onConfirm, { once: true });
+            modal.show();
         }
 
         highlightContext(ids) {
-            this.listEl.querySelectorAll('.active-context').forEach(el => el.classList.remove('active-context'));
+            this.listEl?.querySelectorAll('.border-primary').forEach((el) => el.classList.remove('border-primary', 'bg-primary-subtle'));
             if (!ids || !ids.length) return;
             let firstMatch = null;
-            ids.forEach(id => {
-                const el = this.listEl.querySelector(`.memory-item[data-id="${id}"]`);
-                if (el) {
-                    el.classList.add('active-context');
+            ids.forEach((id) => {
+                const el = this.listEl?.querySelector(`.memory-item[data-id="${id}"]`);
+                if (el instanceof HTMLElement) {
+                    el.classList.add('border-primary', 'bg-primary-subtle');
                     if (!firstMatch) firstMatch = el;
                 }
             });
-            if (firstMatch && document.getElementById('assistantMode').checked) {
-                const tabEl = document.getElementById('memory-tab');
-                (bootstrap.Tab.getInstance(tabEl) || new bootstrap.Tab(tabEl)).show();
-                setTimeout(() => firstMatch.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center'
-                }), 300);
-            }
+            firstMatch?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
-        addItem(item, aiRaw) {
-            // Purge pending items upon successful persistence
-            if (item.id && !item.id.toString().startsWith('pending-')) {
-                document.querySelectorAll('.memory-item[data-id^="pending-"]').forEach(el => el.remove());
+        addItem(meta, aiOutput) {
+            if (!this.listEl) return;
+            if (this.isEmpty) {
+                this.listEl.replaceChildren();
+                this.isEmpty = false;
             }
-
-            // Clear the placeholder stub using the reliable isEmpty flag
-            if (this.isEmpty) this.listEl.innerHTML = '';
-            const dateStr = this.formatDate(item.timestamp);
-            let header = this.listEl.querySelector('.memory-date-header');
-            if (!header || header.textContent !== dateStr) {
-                header = ViewRenderer.renderHistoryHeader(dateStr);
-                this.listEl.insertBefore(header, this.listEl.firstChild);
+            const item = ViewRenderer.renderHistoryItem({
+                unique_id: meta.id,
+                user_input: meta.user_input,
+                ai_output: aiOutput,
+                context_files: meta.context_files
+            });
+            if (this.listEl.firstChild) {
+                this.listEl.insertBefore(item, this.listEl.firstChild);
+            } else {
+                this.listEl.appendChild(item);
             }
-            // Construct partial item to fit interface expected by renderer
-            const newItem = {
-                unique_id: item.id,
-                user_input: item.user_input,
-                ai_output: aiRaw,
-                context_files: item.context_files
-            };
-            const el = ViewRenderer.renderHistoryItem(newItem);
-            if (header.nextSibling) this.listEl.insertBefore(el, header.nextSibling);
-            else this.listEl.appendChild(el);
-            this.isEmpty = false; // Mark list as populated
-        }
-
-        async loadMore() {
-            await this.fetchHistory(true);
         }
     }
 
-    // Initialize
-    document.addEventListener('DOMContentLoaded', () => new GeminiApp().init());
+    document.addEventListener('DOMContentLoaded', () => {
+        const app = new GeminiApp();
+        app.init();
+    });
 </script>
 <?= $this->endSection() ?>

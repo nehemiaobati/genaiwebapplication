@@ -1,514 +1,102 @@
 <?= $this->extend('layouts/default') ?>
 
+<?= $this->section('minimal_chrome') ?>1<?= $this->endSection() ?>
+
 <?= $this->section('styles') ?>
-<!-- External Styles -->
 <link rel="stylesheet" href="<?= base_url('assets/highlight/styles/atom-one-dark.min.css') ?>">
-
-<style>
-    /* 
-    |--------------------------------------------------------------------------
-    | AI Studio Implementation - Internal Styles (Ollama)
-    |--------------------------------------------------------------------------
-    */
-
-    :root {
-        --ollama-header-height: 60px;
-        --ollama-sidebar-width: 350px;
-        --ollama-code-bg: #282c34;
-        --ollama-z-header: 1020;
-        --ollama-z-sidebar: 1050;
-        --ollama-z-overlay: 1040;
-        --ollama-timing: 0.3s;
-    }
-
-    /* =========================================
-       1. Global Layout Overrides
-       ========================================= */
-    #mainNavbar,
-    .footer,
-    .container.my-4 {
-        display: none !important;
-    }
-
-    body {
-        overflow: hidden;
-        padding: 0 !important;
-        background-color: var(--bs-body-bg);
-    }
-
-    @media (max-width: 991.98px) {
-        body {
-            overflow: auto;
-            /* Allow scroll on mobile for keyboard */
-        }
-    }
-
-    /* =========================================
-       2. Main Layout Container
-       ========================================= */
-    .ollama-view-container {
-        position: fixed;
-        inset: 0;
-        height: 100vh;
-        /* Fallback */
-        height: 100dvh;
-        width: 100vw;
-        display: flex;
-        overflow: hidden;
-        z-index: 1000;
-        background-color: var(--bs-body-bg);
-    }
-
-    .ollama-main {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        position: relative;
-        min-width: 0;
-        overflow: hidden;
-    }
-
-    /* =========================================
-       3. Header
-       ========================================= */
-    .ollama-header {
-        position: sticky;
-        top: 0;
-        z-index: var(--ollama-z-header);
-        background: var(--bs-body-bg);
-        border-bottom: 1px solid var(--bs-border-color);
-        padding: 0.5rem 1.5rem;
-        height: var(--ollama-header-height);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    /* =========================================
-       4. Sidebar
-       ========================================= */
-    .ollama-sidebar {
-        width: var(--ollama-sidebar-width);
-        border-left: 1px solid var(--bs-border-color);
-        background: var(--bs-tertiary-bg);
-        overflow-y: auto;
-        height: 100%;
-        padding: 1.5rem;
-        transition: transform 0.3s ease, margin-right 0.3s ease;
-    }
-
-    .ollama-sidebar.collapse:not(.show) {
-        display: none;
-    }
-
-    @media (max-width: 991.98px) {
-        .ollama-sidebar {
-            position: fixed;
-            right: 0;
-            top: 0;
-            bottom: 0;
-            z-index: var(--ollama-z-sidebar);
-            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
-        }
-    }
-
-    /* =========================================
-       5. Content Areas
-       ========================================= */
-    .ollama-response-area {
-        flex: 1;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        /* Smooth iOS scrolling */
-        padding: 2rem;
-        scroll-behavior: smooth;
-        min-height: 0;
-    }
-
-    .ollama-prompt-area {
-        width: 100%;
-        background: var(--bs-body-bg);
-        border-top: 1px solid var(--bs-border-color);
-        padding: 1rem 1.5rem calc(1rem + env(safe-area-inset-bottom));
-        z-index: 10;
-        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
-    }
-
-    /* =========================================
-       6. Components
-       ========================================= */
-    /* Textarea */
-    .prompt-textarea {
-        resize: none;
-        overflow-y: hidden;
-        min-height: 40px;
-        max-height: 120px;
-        border-radius: 1.5rem;
-        padding: 0.6rem 1rem;
-        line-height: 1.5;
-        transition: border-color 0.2s;
-    }
-
-    .prompt-textarea:focus {
-        box-shadow: none;
-        border-color: var(--bs-primary);
-    }
-
-    /* File Chips */
-    #upload-list-wrapper {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        max-height: 100px;
-        overflow-y: auto;
-        margin-bottom: 0.5rem;
-    }
-
-    .file-chip {
-        display: flex;
-        align-items: center;
-        background: var(--bs-body-bg);
-        border: 1px solid var(--bs-border-color);
-        border-radius: 6px;
-        padding: 4px 8px;
-        font-size: 0.85rem;
-        max-width: 220px;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    }
-
-    .file-chip .file-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        margin-right: 8px;
-        max-width: 150px;
-    }
-
-    .file-chip .progress-ring {
-        width: 16px;
-        height: 16px;
-        margin-right: 8px;
-        border: 2px solid var(--bs-secondary-bg);
-        border-top: 2px solid var(--bs-primary);
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-    }
-
-    @keyframes spin {
-        0% {
-            transform: rotate(0deg);
-        }
-
-        100% {
-            transform: rotate(360deg);
-        }
-    }
-
-    /* Code Blocks */
-    pre {
-        background: var(--ollama-code-bg);
-        color: #fff;
-        padding: 1rem;
-        border-radius: 5px;
-        position: relative;
-        margin-top: 1rem;
-    }
-
-    .copy-code-btn {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        opacity: 0;
-        transition: all 0.2s ease;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        backdrop-filter: blur(5px);
-        background: rgba(0, 0, 0, 0.2) !important;
-        font-size: 0.85rem;
-        padding: 0.25rem 0.5rem;
-        z-index: 5;
-    }
-
-    pre:hover .copy-code-btn {
-        opacity: 1;
-    }
-
-    .copy-code-btn:hover {
-        background: rgba(0, 0, 0, 0.4) !important;
-        border-color: rgba(255, 255, 255, 0.5);
-        transform: translateY(-1px);
-    }
-
-    .copy-code-btn.copied {
-        background: rgba(40, 167, 69, 0.8) !important;
-        border-color: rgba(40, 167, 69, 1);
-    }
-
-    /* Results Card */
-    #results-card {
-        overflow: visible;
-        border-radius: var(--bs-border-radius);
-    }
-
-    #results-card .card-header {
-        border-top-left-radius: calc(var(--bs-border-radius) - 1px);
-        border-top-right-radius: calc(var(--bs-border-radius) - 1px);
-    }
-
-    #results-card .card-footer {
-        border-bottom-left-radius: calc(var(--bs-border-radius) - 1px);
-        border-bottom-right-radius: calc(var(--bs-border-radius) - 1px);
-    }
-
-    /* Drag & Drop */
-    #mediaUploadArea {
-        border-radius: 0.5rem;
-        transition: 0.2s;
-    }
-
-    #mediaUploadArea.dragover {
-        background: var(--bs-primary-bg-subtle);
-        outline: 1px dashed var(--bs-primary);
-    }
-
-    /* Memory Stream */
-    .memory-item {
-        font-size: 0.9rem;
-        border-left: 3px solid transparent;
-        transition: all var(--ollama-timing);
-        cursor: pointer;
-        background-color: var(--bs-body-bg);
-    }
-
-    .memory-item:hover {
-        background-color: var(--bs-tertiary-bg);
-    }
-
-    .memory-item.active-context {
-        border-left-color: var(--bs-warning);
-        background-color: rgba(255, 193, 7, 0.1) !important;
-        border-radius: 4px;
-    }
-
-    .memory-date-header {
-        font-size: 0.75rem;
-        font-weight: bold;
-        text-transform: uppercase;
-        color: var(--bs-secondary);
-        margin-top: 1rem;
-        margin-bottom: 0.5rem;
-        position: sticky;
-        top: 0;
-        background: var(--bs-body-bg);
-        z-index: 5;
-        padding-top: 4px;
-        padding-bottom: 4px;
-    }
-
-    .delete-memory-btn {
-        opacity: 0;
-        transition: opacity 0.2s;
-    }
-
-    .memory-item:hover .delete-memory-btn {
-        opacity: 1;
-    }
-
-    /* Thinking Block */
-    .thinking-block {
-        background-color: rgba(255, 255, 255, 0.05);
-        border-radius: 4px;
-        transition: all 0.2s;
-    }
-
-    .thinking-block[open] {
-        background-color: rgba(255, 255, 255, 0.1);
-    }
-
-    .thinking-content {
-        white-space: pre-wrap;
-        font-family: monospace;
-        font-size: 0.85rem;
-    }
-
-    /* Polling Pulse */
-    .polling-pulse {
-        animation: pulse-border 2s infinite;
-    }
-
-    @keyframes pulse-border {
-        0% {
-            box-shadow: 0 0 0 0 rgba(13, 110, 253, 0.4);
-        }
-
-        70% {
-            box-shadow: 0 0 0 6px rgba(13, 110, 253, 0);
-        }
-
-        100% {
-            box-shadow: 0 0 0 0 rgba(13, 110, 253, 0);
-        }
-    }
-
-    /* Pulsating Skeleton */
-    .thinking-skeleton-pulse {
-        height: 12px;
-        margin-bottom: 10px;
-        background: linear-gradient(90deg, var(--bs-border-color) 25%, var(--bs-secondary-bg) 50%, var(--bs-border-color) 75%);
-        background-size: 200% 100%;
-        animation: skeleton-shimmer 1.5s infinite linear;
-        border-radius: 4px;
-        opacity: 0.6;
-    }
-
-    @keyframes skeleton-shimmer {
-        0% {
-            background-position: 200% 0;
-        }
-
-        100% {
-            background-position: -200% 0;
-        }
-    }
-
-    /* Tabs Underline Animation */
-    .ollama-tabs {
-        position: relative;
-    }
-
-    .ollama-tabs .nav-link {
-        position: relative;
-        z-index: 1;
-        transition: color var(--ollama-timing);
-    }
-
-    .ollama-tabs .nav-link.active::after {
-        content: "";
-        position: absolute;
-        bottom: -2px;
-        left: 10%;
-        width: 80%;
-        height: 2px;
-        background: var(--bs-primary);
-        border-radius: 2px;
-        animation: tab-slide var(--ollama-timing) ease-out;
-    }
-
-    @keyframes tab-slide {
-        from {
-            transform: scaleX(0);
-            opacity: 0;
-        }
-
-        to {
-            transform: scaleX(1);
-            opacity: 1;
-        }
-    }
-
-    /* Settings Switch Micro-animations */
-    .form-check-input:active {
-        transform: scale(0.9);
-        transition: transform 0.1s;
-    }
-</style>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<div class="ollama-view-container">
-
-    <!-- Main Content -->
-    <div class="ollama-main">
-        <!-- Header -->
-        <div class="ollama-header d-flex justify-content-between align-items-center">
-            <a href="<?= url_to('home') ?>" class="d-flex align-items-center gap-2 text-decoration-none text-reset">
-                <i class="bi bi-cpu text-primary fs-4"></i>
-                <span class="fw-bold fs-5">Local AI Studio</span>
+<div class="d-flex vh-100 overflow-hidden bg-body">
+    <!-- Main Studio Column -->
+    <div class="d-flex flex-column flex-grow-1 min-w-0 h-100">
+        <!-- Studio Header -->
+        <header class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-body">
+            <a href="<?= url_to('home') ?>" class="d-flex align-items-center gap-2 text-decoration-none text-body">
+                <i class="bi bi-cpu text-primary fs-4" aria-hidden="true"></i>
+                <h1 class="h4 fs-4 fw-bold mb-0 text-truncate">Local AI Studio</h1>
             </a>
-            <div class="d-flex gap-2">
-                <button class="btn btn-outline-secondary btn-sm theme-toggle" title="Toggle Theme"><i class="bi bi-circle-half"></i></button>
-                <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#ollamaSidebar">
-                    <i class="bi bi-layout-sidebar-reverse"></i> Settings
+            <div class="hstack gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center" data-theme-toggle aria-pressed="false" aria-label="Toggle color theme" data-bs-toggle="tooltip" data-bs-title="Toggle color theme">
+                    <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#ollamaSidebar" aria-expanded="true" aria-controls="ollamaSidebar">
+                    <i class="bi bi-layout-sidebar-reverse me-1" aria-hidden="true"></i> Settings
                 </button>
             </div>
-        </div>
+        </header>
 
         <!-- Response Area -->
-        <div class="ollama-response-area" id="response-area-wrapper">
+        <div class="flex-grow-1 overflow-auto p-3 p-md-4" id="response-area-wrapper">
             <div id="flash-messages-container"><?= view('App\Views\partials\flash_messages') ?></div>
 
             <?php if ($result = session()->getFlashdata('result')): ?>
-                <!-- Server-Side Rendered Result -->
-                <div class="card blueprint-card shadow-sm border-primary" id="results-card">
+                <article class="card bg-body-tertiary border shadow-sm" id="results-card">
                     <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                        <span class="fw-bold"><i class="bi bi-stars me-2"></i>Studio Output</span>
-                        <div class="d-flex gap-2">
-                            <div class="btn-group" role="group">
-                                <button class="btn btn-sm btn-light copy-btn" id="copyFullResponseBtn" data-format="text"><i class="bi bi-clipboard me-1"></i> Copy</button>
-                                <button type="button" class="btn btn-sm btn-light dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"><span class="visually-hidden">Toggle</span></button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li>
-                                        <h6 class="dropdown-header"><i class="bi bi-clipboard me-1"></i> Copy As</h6>
-                                    </li>
-                                    <li><a class="dropdown-item copy-format-action" href="#" data-format="text"><i class="bi bi-file-text me-2"></i> Plain Text</a></li>
-                                    <li><a class="dropdown-item copy-format-action" href="#" data-format="markdown"><i class="bi bi-markdown me-2"></i> Markdown</a></li>
-                                    <li><a class="dropdown-item copy-format-action" href="#" data-format="html"><i class="bi bi-code-square me-2"></i> HTML</a></li>
-                                    <li>
-                                        <hr class="dropdown-divider">
-                                    </li>
-                                    <li>
-                                        <h6 class="dropdown-header"><i class="bi bi-download me-1"></i> Export As</h6>
-                                    </li>
-                                    <li><a class="dropdown-item download-action" href="#" data-format="pdf"><i class="bi bi-file-pdf me-2"></i> PDF Document</a></li>
-                                    <li><a class="dropdown-item download-action" href="#" data-format="docx"><i class="bi bi-file-word me-2"></i> Word Document</a></li>
-                                </ul>
-                            </div>
+                        <span class="fw-bold"><i class="bi bi-stars me-2" aria-hidden="true"></i>Studio Output</span>
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-sm btn-light" id="copyFullResponseBtn" data-format="text">
+                                <i class="bi bi-clipboard me-1" aria-hidden="true"></i> Copy
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More export options">
+                                <span class="visually-hidden">Toggle</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-lg">
+                                <li><h6 class="dropdown-header"><i class="bi bi-clipboard me-1" aria-hidden="true"></i> Copy As</h6></li>
+                                <li><a class="dropdown-item copy-format-action" href="#" data-format="text">Plain Text</a></li>
+                                <li><a class="dropdown-item copy-format-action" href="#" data-format="markdown">Markdown</a></li>
+                                <li><a class="dropdown-item copy-format-action" href="#" data-format="html">HTML</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><h6 class="dropdown-header"><i class="bi bi-download me-1" aria-hidden="true"></i> Export As</h6></li>
+                                <li><a class="dropdown-item download-action" href="#" data-format="pdf">PDF Document</a></li>
+                                <li><a class="dropdown-item download-action" href="#" data-format="docx">Word Document</a></li>
+                            </ul>
                         </div>
                     </div>
-                    <div class="card-body response-content" id="ai-response-body"><?= $result ?></div>
+                    <div class="card-body bg-body" id="ai-response-body"><?= $result ?></div>
                     <textarea id="raw-response" class="d-none"><?= esc(session()->getFlashdata('raw_result')) ?></textarea>
                     <div class="card-footer bg-body border-top text-center py-2">
-                        <small class="text-muted fw-medium d-block">Generated by Ollama Local Models</small>
+                        <small class="text-body-secondary fw-medium d-block">Generated by Ollama Local Models</small>
                     </div>
-                </div>
+                </article>
             <?php else: ?>
-                <!-- Empty State -->
-                <div class="text-center text-muted mt-5 pt-5" id="empty-state">
-                    <div class="display-1 text-body-tertiary mb-3"><i class="bi bi-lightbulb"></i></div>
-                    <h5>Start Creating</h5>
-                    <p>Enter your prompt to generate response with local Llama models.</p>
+                <div class="text-center text-body-secondary mt-5 pt-5" id="empty-state">
+                    <div class="display-4 text-primary mb-3"><i class="bi bi-lightbulb" aria-hidden="true"></i></div>
+                    <h2 class="h5 fw-bold text-body mb-1">Start Creating</h2>
+                    <p class="small mb-0">Enter your prompt to generate a response with local Llama models.</p>
                 </div>
             <?php endif; ?>
         </div>
 
         <!-- Prompt Area -->
-        <div class="ollama-prompt-area">
+        <div class="border-top bg-body p-3">
             <form id="ollamaForm" action="<?= url_to('ollama.generate') ?>" method="post" enctype="multipart/form-data">
                 <?= csrf_field() ?>
 
-                <div id="upload-list-wrapper"></div>
+                <div id="upload-list-wrapper" class="d-flex flex-wrap gap-2 mb-2"></div>
                 <div id="uploaded-files-container"></div>
 
                 <div class="d-flex align-items-end gap-2 bg-body-tertiary p-2 rounded-4 border">
-                    <!-- Media Upload Trigger -->
-                    <div id="mediaUploadArea" class="d-inline-block p-0 border-0 bg-transparent mb-1">
+                    <div id="mediaUploadArea" class="flex-shrink-0">
                         <input type="file" id="media-input-trigger" name="media_files[]" multiple class="d-none">
-                        <label for="media-input-trigger" class="btn btn-link text-secondary p-1" title="Attach files">
-                            <i class="bi bi-paperclip fs-4"></i>
+                        <label for="media-input-trigger" class="btn btn-outline-secondary btn-sm border-0" aria-label="Attach files" data-bs-toggle="tooltip" data-bs-title="Attach files">
+                            <i class="bi bi-paperclip fs-5" aria-hidden="true"></i>
                         </label>
                     </div>
 
-                    <!-- Input Fields -->
-                    <div class="flex-grow-1">
-                        <input type="hidden" name="model" id="selectedModelInput" value="<?= $availableModels[0] ?? 'llama3' ?>">
+                    <div class="flex-grow-1 min-w-0">
+                        <input type="hidden" name="model" id="selectedModelInput" value="<?= esc($availableModels[0] ?? 'llama3', 'attr') ?>">
                         <input type="hidden" id="generation_type" name="generation_type" value="text">
-                        <textarea id="prompt" name="prompt" class="form-control border-0 bg-transparent prompt-textarea shadow-none" placeholder="Message Ollama..." rows="1"><?= old('prompt') ?></textarea>
+                        <textarea id="prompt" name="prompt" class="form-control border-0 bg-transparent shadow-none" placeholder="Message Ollama..." rows="1"><?= esc(old('prompt') ?? '') ?></textarea>
                     </div>
 
-                    <!-- Actions -->
-                    <div class="d-flex align-items-center gap-1 mb-1">
-                        <button type="button" class="btn btn-link text-secondary p-1" data-bs-toggle="modal" data-bs-target="#savePromptModal" title="Save Prompt"><i class="bi bi-bookmark-plus fs-5"></i></button>
-                        <button type="submit" id="generateBtn" class="btn btn-primary rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" title="Generate"><i class="bi bi-arrow-up text-white fs-5"></i></button>
+                    <div class="hstack gap-1 flex-shrink-0">
+                        <button type="button" class="btn btn-outline-secondary btn-sm border-0" data-bs-toggle="modal" data-bs-target="#savePromptModal" aria-label="Save prompt" data-bs-title="Save Prompt">
+                            <i class="bi bi-bookmark-plus fs-5" aria-hidden="true"></i>
+                        </button>
+                        <button type="submit" id="generateBtn" class="btn btn-primary rounded-pill px-3 py-2" aria-label="Generate" data-bs-toggle="tooltip" data-bs-title="Generate">
+                            <i class="bi bi-arrow-up text-white" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </div>
             </form>
@@ -516,52 +104,52 @@
     </div>
 
     <!-- Right Sidebar (Settings) -->
-    <div class="ollama-sidebar collapse collapse-horizontal show" id="ollamaSidebar">
-        <!-- Header with Tabs -->
-        <div class="d-flex align-items-center mb-3">
-            <ul class="nav nav-pills nav-fill flex-grow-1 p-1 bg-body rounded ollama-tabs" id="sidebarTabs" role="tablist" style="font-size: 0.9rem;">
+    <aside class="collapse collapse-horizontal show col-12 col-lg-4 col-xl-3 border-start bg-body-tertiary p-3 d-flex flex-column h-100 overflow-hidden" id="ollamaSidebar">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <ul class="nav nav-pills bg-body p-1 rounded-pill d-inline-flex nav-fill flex-grow-1 small" id="sidebarTabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active py-1" id="config-tab" data-bs-toggle="tab" data-bs-target="#config-pane" type="button" role="tab"><i class="bi bi-sliders me-1"></i> Config</button>
+                    <button class="nav-link active rounded-pill py-1" id="config-tab" data-bs-toggle="tab" data-bs-target="#config-pane" type="button" role="tab">
+                        <i class="bi bi-sliders me-1" aria-hidden="true"></i> Config
+                    </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link py-1" id="memory-tab" data-bs-toggle="tab" data-bs-target="#memory-pane" type="button" role="tab"><i class="bi bi-activity me-1"></i> History</button>
+                    <button class="nav-link rounded-pill py-1" id="memory-tab" data-bs-toggle="tab" data-bs-target="#memory-pane" type="button" role="tab">
+                        <i class="bi bi-activity me-1" aria-hidden="true"></i> History
+                    </button>
                 </li>
             </ul>
-            <button class="btn-close ms-2 d-lg-none" data-bs-toggle="collapse" data-bs-target="#ollamaSidebar"></button>
+            <button type="button" class="btn-close d-lg-none" data-bs-toggle="collapse" data-bs-target="#ollamaSidebar" aria-label="Close sidebar"></button>
         </div>
 
-        <div class="tab-content h-100 overflow-hidden d-flex flex-column">
-
+        <div class="tab-content flex-grow-1 overflow-auto">
             <!-- Configuration Pane -->
-            <div class="tab-pane fade show active h-100 overflow-auto custom-scrollbar" id="config-pane" role="tabpanel">
-
-                <!-- Model Selection -->
+            <div class="tab-pane fade show active" id="config-pane" role="tabpanel">
                 <div class="mb-4">
-                    <label class="form-label small fw-bold text-uppercase text-muted">Model</label>
-                    <select class="form-select" id="modelSelector">
+                    <label for="modelSelector" class="form-label small fw-bold text-uppercase text-body-secondary">Model</label>
+                    <select class="form-select focus-ring" id="modelSelector">
                         <?php foreach ($availableModels as $model): ?>
-                            <option value="<?= esc($model) ?>"><?= esc($model) ?></option>
+                            <option value="<?= esc($model, 'attr') ?>"><?= esc($model) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
 
-                <!-- Toggles -->
-                <div class="form-check form-switch mb-3">
-                    <input class="form-check-input setting-toggle" type="checkbox" id="assistantMode" data-key="assistant_mode_enabled" <?= $assistant_mode_enabled ? 'checked' : '' ?>>
-                    <label class="form-check-label fw-medium" for="assistantMode">Conversational Memory</label>
-                </div>
-                <div class="form-check form-switch mb-4">
-                    <input class="form-check-input setting-toggle" type="checkbox" id="streamOutput" data-key="stream_output_enabled" <?= (isset($stream_output_enabled) && $stream_output_enabled) ? 'checked' : '' ?>>
-                    <label class="form-check-label fw-medium" for="streamOutput">Stream Responses</label>
+                <div class="vstack gap-3 mb-4">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input setting-toggle" type="checkbox" id="assistantMode" data-key="assistant_mode_enabled" <?= $assistant_mode_enabled ? 'checked' : '' ?>>
+                        <label class="form-check-label fw-medium" for="assistantMode">Conversational Memory</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input setting-toggle" type="checkbox" id="streamOutput" data-key="stream_output_enabled" <?= (isset($stream_output_enabled) && $stream_output_enabled) ? 'checked' : '' ?>>
+                        <label class="form-check-label fw-medium" for="streamOutput">Stream Responses</label>
+                    </div>
                 </div>
 
                 <hr>
 
-                <!-- Saved Prompts -->
-                <label class="form-label small fw-bold text-uppercase text-muted">Saved Prompts</label>
-                <div id="saved-prompts-wrapper">
-                    <div class="input-group mb-3 <?= empty($prompts) ? 'd-none' : '' ?>" id="savedPromptsContainer">
-                        <select class="form-select form-select-sm" id="savedPrompts">
+                <label for="savedPrompts" class="form-label small fw-bold text-uppercase text-body-secondary">Saved Prompts</label>
+                <div id="saved-prompts-wrapper" class="mb-4">
+                    <div class="input-group input-group-sm <?= empty($prompts) ? 'd-none' : '' ?>" id="savedPromptsContainer">
+                        <select class="form-select" id="savedPrompts">
                             <option value="" disabled selected>Select...</option>
                             <?php if (!empty($prompts)): ?>
                                 <?php foreach ($prompts as $p): ?>
@@ -569,94 +157,93 @@
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </select>
-                        <button class="btn btn-outline-secondary btn-sm" type="button" id="usePromptBtn">Load</button>
-                        <button class="btn btn-outline-danger btn-sm" type="button" id="deletePromptBtn" disabled><i class="bi bi-trash"></i></button>
+                        <button class="btn btn-outline-secondary" type="button" id="usePromptBtn">Load</button>
+                        <button class="btn btn-outline-danger" type="button" id="deletePromptBtn" disabled aria-label="Delete selected prompt" data-bs-toggle="tooltip" data-bs-title="Delete Prompt">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
                     </div>
-                    <div id="no-prompts-alert" class="alert alert-light border mb-3 small text-muted <?= !empty($prompts) ? 'd-none' : '' ?>">
+                    <div id="no-prompts-alert" class="bg-body border rounded p-3 small text-body-secondary <?= !empty($prompts) ? 'd-none' : '' ?>">
                         No saved prompts yet.
                     </div>
                 </div>
 
                 <hr>
 
-                <!-- Danger Zone -->
-                <form action="<?= url_to('ollama.memory.clear') ?>" method="post">
+                <form id="clearHistoryForm" action="<?= url_to('ollama.memory.clear') ?>" method="post" data-confirm-message="Clear all conversation history?">
                     <?= csrf_field() ?>
-                    <button type="submit" id="clearHistorySubmit" class="btn btn-outline-danger w-100 btn-sm"><i class="bi bi-trash me-2"></i> Clear History</button>
+                    <button type="submit" id="clearHistorySubmit" class="btn btn-outline-danger w-100 btn-sm">
+                        <i class="bi bi-trash me-1" aria-hidden="true"></i> Clear History
+                    </button>
                 </form>
 
-                <div class="mt-4 pt-4 text-center">
-                    <small class="text-muted">AFRIKENKID AI Studio</small>
+                <div class="mt-4 pt-3 text-center">
+                    <small class="text-body-secondary">AFRIKENKID AI Studio</small>
                 </div>
             </div>
 
             <!-- Memory Stream Pane -->
-            <div class="tab-pane fade h-100 overflow-auto custom-scrollbar" id="memory-pane" role="tabpanel">
+            <div class="tab-pane fade" id="memory-pane" role="tabpanel">
                 <div id="memory-loading" class="text-center py-4 d-none">
-                    <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
                 </div>
-                <div id="history-list" class="d-flex flex-column pb-5">
-                    <!-- History items will be injected here -->
-                    <div class="text-center text-muted small mt-5">
-                        <i class="bi bi-clock-history fs-4 mb-2 d-block"></i>
+                <div id="history-list" class="vstack gap-2 pb-4">
+                    <div class="text-center text-body-secondary small mt-5">
+                        <i class="bi bi-clock-history fs-4 mb-2 d-block" aria-hidden="true"></i>
                         Select the History tab to load interactions.
                     </div>
                 </div>
             </div>
-
         </div>
-    </div>
+    </aside>
 </div>
 
 <!-- Hidden Forms -->
 <form id="downloadForm" method="post" action="<?= url_to('ollama.download_document') ?>" target="_blank" class="d-none">
     <?= csrf_field() ?>
-    <input type="hidden" name="raw_response" id="dl_raw"><input type="hidden" name="format" id="dl_format">
+    <input type="hidden" name="raw_response" id="dl_raw">
+    <input type="hidden" name="format" id="dl_format">
 </form>
 
-<!-- Modal -->
-<div class="modal fade" id="savePromptModal" tabindex="-1">
-    <div class="modal-dialog">
-        <form action="<?= url_to('ollama.prompts.add') ?>" method="post" class="modal-content">
+<!-- Save Prompt Modal -->
+<div class="modal fade" id="savePromptModal" tabindex="-1" aria-labelledby="savePromptModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="<?= url_to('ollama.prompts.add') ?>" method="post" class="modal-content bg-body border shadow-lg">
             <?= csrf_field() ?>
-            <div class="modal-header">
-                <h5 class="modal-title">Save Prompt</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-header border-bottom">
+                <h2 class="h5 modal-title fw-bold" id="savePromptModalLabel">Save Prompt</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <div class="mb-3"><label for="savePromptTitle">Title</label><input type="text" id="savePromptTitle" name="title" class="form-control" required></div>
-                <div class="mb-3"><label>Content</label><textarea name="prompt_text" id="modalPromptText" class="form-control" rows="4" required></textarea></div>
+            <div class="modal-body vstack gap-3">
+                <div class="form-floating">
+                    <input type="text" id="savePromptTitle" name="title" class="form-control focus-ring" placeholder="Title" required>
+                    <label for="savePromptTitle">Title</label>
+                </div>
+                <div>
+                    <label for="modalPromptText" class="form-label fw-medium">Content</label>
+                    <textarea name="prompt_text" id="modalPromptText" class="form-control focus-ring" rows="4" required></textarea>
+                </div>
             </div>
-            <div class="modal-footer"><button type="submit" class="btn btn-primary">Save</button></div>
+            <div class="modal-footer border-top hstack gap-2 justify-content-end">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
         </form>
     </div>
 </div>
-
-<!-- Toast -->
-<div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3 ollama-toast-container">
-    <div id="liveToast" class="toast text-bg-dark" role="alert">
-        <div class="toast-body"></div>
-    </div>
-</div>
-
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <script src="<?= base_url('assets/highlight/highlight.js') ?>"></script>
 <script src="<?= base_url('assets/tinymce/tinymce.min.js') ?>"></script>
 <script src="<?= base_url('assets/marked/marked.min.js') ?>"></script>
-<script>
-    /**
-     * ==========================================
-     * Ollama AI Studio - Frontend Application
-     * ==========================================
-     */
+<script defer>
+    'use strict';
 
     const APP_CONFIG = {
-        csrfName: '<?= csrf_token() ?>',
-        csrfHash: document.querySelector('input[name="<?= csrf_token() ?>"]').value,
+        csrfName: '<?= esc(csrf_token(), 'js') ?>',
         limits: {
-            maxFileSize: <?= $maxFileSize ?? 10 * 1024 * 1024 ?>,
-            maxFiles: <?= $maxFiles ?? 5 ?>,
+            maxFileSize: <?= (int) ($maxFileSize ?? 10 * 1024 * 1024) ?>,
+            maxFiles: <?= (int) ($maxFiles ?? 5) ?>,
             supportedTypes: <?= $supportedMimeTypes ?? '[]' ?>,
         },
         endpoints: {
@@ -672,258 +259,213 @@
         }
     };
 
-    // Internal implementation detail — only ViewRenderer may call this.
-    const _ViewTemplates = {
-        resultCard: (title, toolbar, bodyContent, processingClass) => `
-            <div class="card blueprint-card shadow-sm border-primary ${processingClass}" id="results-card">
-                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                    <span class="fw-bold"><i class="bi bi-stars me-2"></i>${title}</span>
-                    ${toolbar}
-                </div>
-                ${bodyContent}
-                <div class="card-footer bg-body border-top text-center py-2">
-                    <small class="text-muted fw-medium d-block">Generated by Ollama Local Models</small>
-                </div>
-            </div>`,
-
-        textBody: `
-            <div class="card-body response-content" id="ai-response-body"></div>
-            <textarea id="raw-response" class="d-none"></textarea>`,
-
-        toolbar: `
-            <div class="d-flex gap-2">
-                <div class="btn-group" role="group">
-                    <button class="btn btn-sm btn-light copy-btn" id="copyFullResponseBtn" data-format="text"><i class="bi bi-clipboard me-1"></i> Copy</button>
-                    <button type="button" class="btn btn-sm btn-light dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown"><span class="visually-hidden">Toggle</span></button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><h6 class="dropdown-header"><i class="bi bi-clipboard me-1"></i> Copy As</h6></li>
-                        <li><a class="dropdown-item copy-format-action" href="#" data-format="text">Plain Text</a></li>
-                        <li><a class="dropdown-item copy-format-action" href="#" data-format="markdown">Markdown</a></li>
-                        <li><a class="dropdown-item copy-format-action" href="#" data-format="html">HTML</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><h6 class="dropdown-header"><i class="bi bi-download me-1"></i> Export As</h6></li>
-                        <li><a class="dropdown-item download-action" href="#" data-format="pdf">PDF Document</a></li>
-                        <li><a class="dropdown-item download-action" href="#" data-format="docx">Word Document</a></li>
-                    </ul>
-                </div>
-            </div>`,
-
-        fileChip: (file, id) => `
-            <div class="file-chip fade show" id="file-item-${id}">
-                <div class="progress-ring"></div>
-                <span class="file-name">${file.name}</span>
-                <button type="button" class="btn-close p-1 remove-btn disabled" data-id="${id}"></button>
-            </div>`,
-
-        flashMessage: (msg, type) => `
-            <div class="alert alert-${type} alert-dismissible fade show shadow-sm" role="alert">
-                ${type === 'success' ? '<i class="bi bi-check-circle-fill me-2"></i>' : 
-                  type === 'danger' ? '<i class="bi bi-exclamation-triangle-fill me-2"></i>' : 
-                  '<i class="bi bi-info-circle-fill me-2"></i>'}
-                ${msg}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>`,
-
-        textSkeleton: `
-            <div class="p-3 animate__animated animate__fadeIn loading-skeleton">
-                <div class="d-flex align-items-center text-primary mb-3">
-                    <div class="spinner-grow spinner-grow-sm me-2" role="status"></div>
-                    <span class="fst-italic fw-medium">Synthesizing response...</span>
-                </div>
-                <div class="placeholder-glow">
-                    <div class="thinking-skeleton-pulse w-75"></div>
-                    <div class="thinking-skeleton-pulse w-50"></div>
-                    <div class="thinking-skeleton-pulse w-100"></div>
-                </div>
-            </div>`,
-
-        emptyHistory: `<div class="text-center text-muted mt-5 small">No interaction history yet.</div>`,
-        errorHistory: `<div class="text-center text-danger mt-4"><small>Failed to load history.</small></div>`
-    };
-
-    /**
-     * ViewRenderer
-     * 
-     * Pure static class responsible for generating HTML strings.
-     * Decouples UI templating from business logic (Interaction/Stream handlers).
-     * 
-     * Principles:
-     * - Returns HTML strings only (no DOM side effects).
-     * - Stateless: Does not store app state.
-     * - Secure: Helper methods like escapeHtml prevent XSS in history items.
-     */
     class ViewRenderer {
-        static escapeHtml(text) {
-            if (!text) return '';
-            return text
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
+        static createEl(tag, className = '', text = null) {
+            const el = document.createElement(tag);
+            if (className) el.className = className;
+            if (text !== null) el.textContent = String(text);
+            return el;
         }
 
-        static renderResultCard(isMedia = false, title = 'Studio Output', processing = false) {
-            const processingClass = processing ? 'polling-pulse' : '';
-            const bodyContent = _ViewTemplates.textBody;
-            const toolbar = _ViewTemplates.toolbar;
-            return _ViewTemplates.resultCard(title, toolbar, bodyContent, processingClass);
-        }
+        static renderResultCard(title = 'Studio Output') {
+            const card = this.createEl('article', 'card bg-body-tertiary border shadow-sm');
+            card.id = 'results-card';
 
-        static renderTextSkeleton() {
-            return _ViewTemplates.textSkeleton;
-        }
+            const header = this.createEl('div', 'card-header bg-primary text-white d-flex justify-content-between align-items-center');
+            const titleSpan = this.createEl('span', 'fw-bold');
+            const starIcon = this.createEl('i', 'bi bi-stars me-2');
+            starIcon.setAttribute('aria-hidden', 'true');
+            titleSpan.append(starIcon, document.createTextNode(title));
 
-        static renderEmptyHistory() {
-            return _ViewTemplates.emptyHistory;
-        }
+            const group = this.createEl('div', 'btn-group');
+            group.setAttribute('role', 'group');
 
-        static renderErrorHistory() {
-            return _ViewTemplates.errorHistory;
+            const copyBtn = this.createEl('button', 'btn btn-sm btn-light', ' Copy');
+            copyBtn.type = 'button';
+            copyBtn.id = 'copyFullResponseBtn';
+            copyBtn.dataset.format = 'text';
+            const clipIcon = this.createEl('i', 'bi bi-clipboard me-1');
+            clipIcon.setAttribute('aria-hidden', 'true');
+            copyBtn.prepend(clipIcon);
+
+            const splitBtn = this.createEl('button', 'btn btn-sm btn-light dropdown-toggle dropdown-toggle-split');
+            splitBtn.type = 'button';
+            splitBtn.setAttribute('data-bs-toggle', 'dropdown');
+            splitBtn.setAttribute('aria-expanded', 'false');
+            splitBtn.appendChild(this.createEl('span', 'visually-hidden', 'Toggle'));
+
+            const menu = this.createEl('ul', 'dropdown-menu dropdown-menu-end shadow-lg');
+            const addHeader = (t, ic) => {
+                const li = document.createElement('li');
+                const h6 = this.createEl('h6', 'dropdown-header');
+                const i = this.createEl('i', `${ic} me-1`);
+                i.setAttribute('aria-hidden', 'true');
+                h6.append(i, document.createTextNode(t));
+                li.appendChild(h6);
+                menu.appendChild(li);
+            };
+            const addItem = (t, cls, fmt) => {
+                const li = document.createElement('li');
+                const a = this.createEl('a', `dropdown-item ${cls}`, t);
+                a.href = '#';
+                a.dataset.format = fmt;
+                li.appendChild(a);
+                menu.appendChild(li);
+            };
+
+            addHeader('Copy As', 'bi bi-clipboard');
+            addItem('Plain Text', 'copy-format-action', 'text');
+            addItem('Markdown', 'copy-format-action', 'markdown');
+            addItem('HTML', 'copy-format-action', 'html');
+            const divLi = document.createElement('li');
+            divLi.appendChild(this.createEl('hr', 'dropdown-divider'));
+            menu.appendChild(divLi);
+            addHeader('Export As', 'bi bi-download');
+            addItem('PDF Document', 'download-action', 'pdf');
+            addItem('Word Document', 'download-action', 'docx');
+
+            group.append(copyBtn, splitBtn, menu);
+            header.append(titleSpan, group);
+
+            const body = this.createEl('div', 'card-body bg-body');
+            body.id = 'ai-response-body';
+            const raw = this.createEl('textarea', 'd-none');
+            raw.id = 'raw-response';
+
+            const footer = this.createEl('div', 'card-footer bg-body border-top text-center py-2');
+            footer.appendChild(this.createEl('small', 'text-body-secondary fw-medium d-block', 'Generated by Ollama Local Models'));
+
+            card.append(header, body, raw, footer);
+            return card;
         }
 
         static renderFileChip(id, name) {
-            return _ViewTemplates.fileChip({
-                name: name
-            }, id);
+            const chip = this.createEl('div', 'file-chip badge bg-body-tertiary text-body border d-inline-flex align-items-center gap-2 px-2 py-1');
+            chip.id = `file-item-${id}`;
+
+            const spinner = this.createEl('span', 'progress-ring spinner-border spinner-border-sm text-primary');
+            spinner.setAttribute('role', 'status');
+            spinner.setAttribute('aria-hidden', 'true');
+
+            const nameSpan = this.createEl('span', 'file-name text-truncate', name);
+            const closeBtn = this.createEl('button', 'btn-close remove-btn');
+            closeBtn.type = 'button';
+            closeBtn.dataset.id = id;
+            closeBtn.setAttribute('aria-label', 'Remove attachment');
+
+            chip.append(spinner, nameSpan, closeBtn);
+            return chip;
+        }
+
+        static renderFlashMessage(msg, type = 'danger') {
+            const alert = this.createEl('div', `alert alert-${type} alert-dismissible fade show d-flex align-items-center gap-2 shadow-sm`);
+            alert.setAttribute('role', 'alert');
+
+            const iconClass = type === 'success' ? 'bi-check-circle-fill' : type === 'danger' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill';
+            const icon = this.createEl('i', `bi ${iconClass} flex-shrink-0`);
+            icon.setAttribute('aria-hidden', 'true');
+
+            const text = this.createEl('div', 'flex-grow-1', msg);
+            const closeBtn = this.createEl('button', 'btn-close');
+            closeBtn.type = 'button';
+            closeBtn.setAttribute('data-bs-dismiss', 'alert');
+            closeBtn.setAttribute('aria-label', 'Close');
+
+            alert.append(icon, text, closeBtn);
+            return alert;
         }
 
         static renderHistoryHeader(date) {
-            const div = document.createElement('div');
-            div.className = 'memory-date-header mt-3 mb-2 px-2 py-1 rounded shadow-sm';
-            div.textContent = date;
-            return div;
+            return this.createEl('div', 'memory-date-header small fw-semibold text-body-secondary mt-3 mb-1 px-2 py-1 bg-body rounded border', date);
         }
 
         static renderHistoryItem(item) {
-            const el = document.createElement('div');
-            el.className = 'memory-item p-3 mb-2 rounded border shadow-sm position-relative cursor-pointer';
+            const el = this.createEl('article', 'memory-item p-3 rounded border bg-body shadow-sm');
             el.dataset.id = item.unique_id || item.id;
+            el.setAttribute('role', 'button');
 
-            let contextBadges = '';
-            if (item.context_files && item.context_files.length > 0) {
-                contextBadges = `<div class="mb-2 mt-1 d-flex flex-wrap gap-1">` + item.context_files.map(file =>
-                    `<span class="badge bg-secondary-subtle border text-secondary text-truncate d-inline-block" style="font-size: 0.7em; max-width: 100%;">
-                        <i class="bi bi-paperclip"></i> <span title="${this.escapeHtml(file)}">${this.escapeHtml(file)}</span>
-                     </span>`
-                ).join('') + `</div>`;
+            const topRow = this.createEl('div', 'hstack gap-2 align-items-start justify-content-between mb-1');
+            const userInput = this.createEl('div', 'text-truncate fw-medium small flex-grow-1', item.user_input || item.user_input_raw || '');
+            userInput.title = item.user_input || item.user_input_raw || '';
+
+            const delBtn = this.createEl('button', 'btn btn-outline-danger btn-sm border-0 p-1 delete-memory-btn flex-shrink-0');
+            delBtn.type = 'button';
+            delBtn.dataset.id = item.unique_id || item.id;
+            delBtn.setAttribute('aria-label', 'Forget interaction');
+            delBtn.setAttribute('data-bs-toggle', 'tooltip');
+            delBtn.setAttribute('data-bs-title', 'Forget');
+            const trashIcon = this.createEl('i', 'bi bi-trash');
+            trashIcon.setAttribute('aria-hidden', 'true');
+            delBtn.appendChild(trashIcon);
+
+            topRow.append(userInput, delBtn);
+            el.appendChild(topRow);
+
+            if (Array.isArray(item.context_files) && item.context_files.length > 0) {
+                const badgesWrap = this.createEl('div', 'd-flex flex-wrap gap-1 mb-1');
+                item.context_files.forEach((file) => {
+                    const b = this.createEl('span', 'badge bg-body-secondary text-body-secondary border text-truncate');
+                    const clip = this.createEl('i', 'bi bi-paperclip me-1');
+                    clip.setAttribute('aria-hidden', 'true');
+                    b.append(clip, document.createTextNode(String(file)));
+                    badgesWrap.appendChild(b);
+                });
+                el.appendChild(badgesWrap);
             }
 
-            el.innerHTML = `
-                 <div class="d-flex justify-content-between align-items-start">
-                     <div class="text-truncate fw-medium" style="max-width: 85%; font-size: 0.85rem;" title="${this.escapeHtml(item.user_input || item.user_input_raw)}">
-                         ${this.escapeHtml(item.user_input || item.user_input_raw)}
-                     </div>
-                     <button class="btn btn-link text-danger p-0 delete-memory-btn" style="font-size: 0.8rem;" data-id="${item.unique_id || item.id}" title="Forget">
-                         <i class="bi bi-trash"></i>
-                     </button>
-                 </div>
-                 ${contextBadges}
-                 <div class="text-muted text-truncate small" style="opacity: 0.7;">
-                     ${this.escapeHtml(item.ai_output || item.ai_output_raw)}
-                 </div>`;
+            el.appendChild(this.createEl('div', 'text-body-secondary text-truncate small', item.ai_output || item.ai_output_raw || ''));
             return el;
         }
 
         static renderLoadMoreButton() {
-            const div = document.createElement('div');
-            div.className = 'text-center py-3';
-            div.innerHTML = `
-                <button class="btn btn-sm btn-outline-primary load-more-btn">
-                    Load More <i class="bi bi-arrow-down-circle ms-1"></i>
-                </button>`;
+            const div = this.createEl('div', 'text-center py-2');
+            const btn = this.createEl('button', 'btn btn-sm btn-outline-secondary load-more-btn', 'Load More');
+            btn.type = 'button';
+            div.appendChild(btn);
             return div;
         }
 
-        static renderFlashMessage(msg, type = 'danger') {
-            return _ViewTemplates.flashMessage(msg, type);
+        static renderEmptyHistory() {
+            return this.createEl('div', 'text-center text-body-secondary mt-5 small', 'No interaction history yet.');
+        }
+
+        static renderErrorHistory() {
+            return this.createEl('div', 'text-center text-danger mt-4 small', 'Failed to load history.');
         }
     }
 
-    /**
-     * RequestQueue
-     * 
-     * Serializes AJAX requests to prevent CSRF race conditions when regeneration is enabled.
-     * Ensures only one request processes at a time, using the freshest token.
-     */
     class RequestQueue {
         constructor() {
             this.queue = [];
             this.processing = false;
         }
 
-        /**
-         * Enqueue a request function to be executed sequentially.
-         * @param {Function} fn - Async function to execute
-         * @returns {Promise} - Resolves with fn's result
-         */
         async enqueue(fn) {
             return new Promise((resolve, reject) => {
-                this.queue.push({
-                    fn,
-                    resolve,
-                    reject
-                });
-                // If not currently processing, start processing the queue
+                this.queue.push({ fn, resolve, reject });
                 if (!this.processing) this.process();
             });
         }
 
-        /**
-         * Process the next request in the queue.
-         * 
-         * This method runs recursively, processing one request at a time.
-         * Once a request completes (success or failure), it immediately processes the next.
-         * This ensures that each request uses the freshest CSRF token from the previous response.
-         */
         async process() {
-            // Base case: If the queue is empty, stop processing and reset the flag.
             if (this.queue.length === 0) {
                 this.processing = false;
                 return;
             }
-
-            // Set processing flag to true to prevent multiple concurrent processing loops.
             this.processing = true;
-            // Dequeue the next request item (function and its associated promises).
-            const {
-                fn,
-                resolve,
-                reject
-            } = this.queue.shift();
-
+            const { fn, resolve, reject } = this.queue.shift();
             try {
-                // Execute the enqueued async function.
-                const result = await fn();
-                // Resolve the promise for the current request.
-                resolve(result);
+                resolve(await fn());
             } catch (e) {
-                // Reject the promise for the current request if an error occurs.
                 reject(e);
             }
-
-            // Recursively call process to handle the next item in the queue (tail call).
             this.process();
         }
     }
 
-    /**
-     * OllamaApp
-     * 
-     * Main application controller/orchestrator.
-     * 
-     * Responsibilities:
-     * 1. Dependency Injection: Initializes and holds references to all sub-modules (ui, uploader, etc.).
-     * 2. State Management: centralized source of truth for CSRF tokens.
-     * 3. Communication: Provides the `sendAjax` wrapper for consistent error handling and CSRF rotation.
-     * 
-     * Pattern: Singleton-like (instantiated once on DOMContentLoaded).
-     */
     class OllamaApp {
         constructor() {
-            this.csrfHash = APP_CONFIG.csrfHash;
-            this.requestQueue = new RequestQueue(); // Serialize AJAX to prevent CSRF race
-
+            this.requestQueue = new RequestQueue();
             this.ui = new UIManager(this);
             this.uploader = new MediaUploader(this);
             this.prompts = new PromptManager(this);
@@ -933,64 +475,43 @@
         }
 
         init() {
-            if (typeof marked !== 'undefined') marked.use({
-                breaks: true,
-                gfm: true
-            });
-
+            if (typeof marked !== 'undefined') {
+                marked.use({ breaks: true, gfm: true });
+            }
             this.ui.init();
             this.uploader.init();
             this.prompts.init();
             this.history.init();
             this.interaction.init();
-
             window.ollamaApp = this;
         }
 
-        /**
-         * Updates the CSRF hash across the application state and all hidden input fields.
-         * Critical for preventing 403 Forbidden errors on subsequent requests in SPA-like flows.
-         * 
-         * @param {string} hash - The new CSRF hash from the server header or JSON response.
-         */
         refreshCsrf(hash) {
-            if (!hash) return;
-            this.csrfHash = hash;
-            document.querySelectorAll(`input[name="${APP_CONFIG.csrfName}"]`).forEach(el => el.value = hash);
+            if (typeof hash === 'string' && hash !== '') {
+                window.updateCSRFToken(hash);
+            }
         }
 
-        /**
-         * Unified AJAX Helper
-         * 
-         * Wraps `fetch` to provide:
-         * 1. Auto-appending of CSRF tokens to FormData.
-         * 2. X-Requested-With header for CodeIgniter AJAX detection.
-         * 3. Automatic CSRF token rotation from response headers/body.
-         * 4. Centralized error logging and UI toast notification on failure.
-         * 
-         * @param {string} url - Endpoint URL
-         * @param {FormData|null} data - Payload
-         * @returns {Promise<Object>} - Parsed JSON response
-         */
         async sendAjax(url, data = null) {
             return this.requestQueue.enqueue(async () => {
                 const formData = data instanceof FormData ? data : new FormData();
-                if (!formData.has(APP_CONFIG.csrfName)) formData.append(APP_CONFIG.csrfName, this.csrfHash);
+                if (!formData.has(APP_CONFIG.csrfName)) {
+                    formData.append(APP_CONFIG.csrfName, window.getCSRFToken());
+                }
 
                 try {
                     const res = await fetch(url, {
                         method: 'POST',
                         body: formData,
                         headers: {
-                            'X-Requested-With': 'XMLHttpRequest'
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': window.getCSRFToken()
                         }
                     });
-
                     return await this._handleAjaxResponse(res);
                 } catch (e) {
-                    console.error("AJAX Failure", e);
-                    // Only show toast if it's not a handled validation/logic error from server
-                    if (e.message.indexOf('HTTP Error') === 0 || e.message === 'Failed to fetch') {
+                    console.error('AJAX Failure:', e);
+                    if (e instanceof Error && (e.message.indexOf('HTTP Error') === 0 || e.message === 'Failed to fetch')) {
                         this.ui.showToast('Communication error.');
                     }
                     throw e;
@@ -998,38 +519,36 @@
             });
         }
 
-        /**
-         * Unified Response Handler
-         * Decouples networking from business logic validation.
-         */
         async _handleAjaxResponse(res) {
+            const contentType = res.headers.get('content-type') || '';
             let json = null;
-            try {
+            if (contentType.includes('application/json')) {
                 json = await res.json();
-            } catch (e) {
-                /* Not JSON */
             }
 
-            // Always attempt CSRF rotation if token is present
             if (json) {
                 const token = json.csrf_token || json.token || res.headers.get('X-CSRF-TOKEN');
                 if (token) this.refreshCsrf(token);
             }
 
-            // Check for HTTP errors first
             if (!res.ok) {
+                if (res.status === 403) {
+                    if (json?.redirect) {
+                        window.location.href = json.redirect;
+                        throw new Error('Redirecting...');
+                    }
+                    this.ui.showToast('Session updated or expired. Reloading...');
+                    window.setTimeout(() => window.location.reload(), 2000);
+                    throw new Error('Session mismatch. Reloading page...');
+                }
                 if (json?.redirect) {
                     window.location.href = json.redirect;
                     throw new Error('Redirecting...');
                 }
-                const errorMsg = json?.message || json?.error || `HTTP Error: ${res.status}`;
-                throw new Error(errorMsg);
+                throw new Error(json?.message || json?.error || `HTTP Error: ${res.status}`);
             }
 
-            // Ensure we have a valid payload
             if (!json) throw new Error('Empty response from server');
-
-            // Check for Logic errors (success 200 OK but logic failed)
             if (typeof json.status !== 'undefined' && json.status === 'error') {
                 if (json.redirect) {
                     window.location.href = json.redirect;
@@ -1037,83 +556,36 @@
                 }
                 throw new Error(json.message || 'Unknown error occurred');
             }
-
             return json;
         }
     }
 
-    /**
-     * UIManager
-     * 
-     * Mediator for all DOM manipulations and visual state updates.
-     * 
-     * specific duties:
-     * - Managing Loading States: Toggling buttons/spinners during async operations.
-     * - Sidebar/Layout: Handling responsive behavior and tab switching logic.
-     * - 3rd Party Libs: Initializing and configuring TinyMCE (editor) and Highlight.js (syntax).
-     * - Feedback: Displaying Toasts and Flash messages via ViewRenderer.
-     */
     class UIManager {
         constructor(app) {
             this.app = app;
             this.generateBtn = document.getElementById('generateBtn');
+            this.flashContainer = document.getElementById('flash-messages-container');
+            this.sidebar = document.getElementById('ollamaSidebar');
         }
 
         init() {
-            this.handleResponsiveSidebar();
-            this.setupModelSelector();
-            this.setupSettings();
+            if (window.innerWidth < 992 && this.sidebar && this.sidebar.classList.contains('show')) {
+                this.sidebar.classList.remove('show');
+            }
+
+            const modelSel = document.getElementById('modelSelector');
+            const modelInp = document.getElementById('selectedModelInput');
+            if (modelSel instanceof HTMLSelectElement && modelInp instanceof HTMLInputElement) {
+                modelSel.addEventListener('change', () => { modelInp.value = modelSel.value; });
+            }
+
+            this.setupTinyMCE();
+            this.setupSettingsToggles();
             this.setupCodeHighlighting();
-            this.setupAutoScroll();
-            this.setupDownloads();
-            this.initTinyMCE();
-            this.setupAutoResize();
-            this.setupClearHistoryConfirm();
+            this.setupExports();
         }
 
-        setupClearHistoryConfirm() {
-            // Migrated from inline onsubmit — UIManager owns all event-driven UI concerns.
-            document.getElementById('clearHistorySubmit')?.closest('form')?.addEventListener('submit', (e) => {
-                if (!confirm('Clear all history?')) e.preventDefault();
-            });
-        }
-
-        showStatus(msg, type = 'danger') {
-            const c = document.getElementById('flash-messages-container');
-            if (c) c.innerHTML = ViewRenderer.renderFlashMessage(msg, type);
-        }
-
-        showServerFlash(html) {
-            // Renders server-provided flash HTML. UIManager is the sole owner of flashContainer writes.
-            const c = document.getElementById('flash-messages-container');
-            if (c) c.innerHTML = html;
-        }
-
-        handleResponsiveSidebar() {
-            if (window.innerWidth < 992) {
-                const sb = document.getElementById('ollamaSidebar');
-                if (sb && sb.classList.contains('show')) sb.classList.remove('show');
-            }
-        }
-
-        setupModelSelector() {
-            const sel = document.getElementById('modelSelector');
-            const inp = document.getElementById('selectedModelInput');
-            if (sel && inp) sel.addEventListener('change', () => inp.value = sel.value);
-        }
-
-        setupAutoResize() {
-            const textarea = document.getElementById('prompt');
-            if (textarea) {
-                textarea.addEventListener('input', function() {
-                    this.style.height = 'auto';
-                    this.style.height = (this.scrollHeight) + 'px';
-                });
-            }
-        }
-
-        initTinyMCE() {
-            // TinyMCE setup for rich text input if used
+        setupTinyMCE() {
             if (typeof tinymce === 'undefined') return;
             tinymce.init({
                 selector: '#prompt',
@@ -1134,7 +606,7 @@
                             e.preventDefault();
                             if (editor.getContent().trim()) {
                                 editor.save();
-                                document.getElementById('ollamaForm').requestSubmit();
+                                document.getElementById('ollamaForm')?.requestSubmit();
                             }
                         }
                     });
@@ -1143,29 +615,49 @@
         }
 
         showToast(msg) {
-            const t = document.getElementById('liveToast');
-            if (t) {
-                t.querySelector('.toast-body').textContent = msg;
-                new bootstrap.Toast(t).show();
+            window.showFeedbackToast(msg);
+        }
+
+        showStatus(msg, type = 'success') {
+            if (this.flashContainer instanceof HTMLElement) {
+                this.flashContainer.replaceChildren(ViewRenderer.renderFlashMessage(msg, type));
+                if (type === 'success') {
+                    window.setTimeout(() => {
+                        const alert = this.flashContainer?.querySelector('.alert');
+                        if (alert) bootstrap.Alert.getOrCreateInstance(alert).close();
+                    }, 5000);
+                }
             }
         }
 
         injectFlashError(msg) {
-            // Alias for backward-compat; prefer showStatus() for new call-sites.
             this.showStatus(msg, 'danger');
         }
 
-        setupSettings() {
-            document.querySelectorAll('.setting-toggle').forEach(t => {
+        showServerFlash(html) {
+            if (this.flashContainer instanceof HTMLElement) {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                this.flashContainer.replaceChildren(...Array.from(doc.body.childNodes));
+            }
+        }
+
+        setupSettingsToggles() {
+            document.querySelectorAll('.setting-toggle').forEach((t) => {
                 t.addEventListener('change', async (e) => {
+                    const input = e.currentTarget;
+                    if (!(input instanceof HTMLInputElement)) return;
                     const fd = new FormData();
-                    fd.append('setting_key', e.target.dataset.key);
-                    fd.append('enabled', e.target.checked);
+                    fd.append('setting_key', input.dataset.key || '');
+                    fd.append('enabled', String(input.checked));
                     try {
                         const d = await this.app.sendAjax(APP_CONFIG.endpoints.settings, fd);
-                        if (d.status !== 'success') this.showToast('Failed to save setting.');
-                    } catch (e) {
-                        console.warn('[UIManager] Setting save failed:', e.message);
+                        if (d.status !== 'success') {
+                            input.checked = !input.checked;
+                            this.showStatus('Failed to save setting.', 'danger');
+                        }
+                    } catch (err) {
+                        input.checked = !input.checked;
+                        this.showStatus(err instanceof Error ? err.message : 'Failed to save setting.', 'danger');
                     }
                 });
             });
@@ -1173,209 +665,206 @@
 
         setupCodeHighlighting() {
             if (typeof hljs !== 'undefined') hljs.highlightAll();
-
-            document.querySelectorAll('pre code').forEach((b) => {
-                if (b.parentElement.querySelector('.copy-code-btn')) return;
+            document.querySelectorAll('pre code').forEach((block) => {
+                if (!block.parentElement || block.parentElement.querySelector('.copy-code-btn')) return;
+                block.parentElement.classList.add('position-relative');
                 const btn = document.createElement('button');
-                btn.className = 'btn btn-sm btn-dark copy-code-btn';
-                btn.innerHTML = '<i class="bi bi-clipboard"></i>';
-                btn.onclick = (e) => {
+                btn.type = 'button';
+                btn.className = 'btn btn-sm btn-outline-secondary copy-code-btn position-absolute top-0 end-0 m-2';
+                btn.setAttribute('aria-label', 'Copy code');
+                const clip = document.createElement('i');
+                clip.className = 'bi bi-clipboard';
+                clip.setAttribute('aria-hidden', 'true');
+                btn.replaceChildren(clip);
+
+                btn.addEventListener('click', (e) => {
                     e.preventDefault();
-                    navigator.clipboard.writeText(b.innerText).then(() => {
-                        btn.classList.add('copied');
-                        btn.innerHTML = '<i class="bi bi-check-lg"></i>';
-                        setTimeout(() => {
-                            btn.innerHTML = '<i class="bi bi-clipboard"></i>';
-                            btn.classList.remove('copied');
-                        }, 2000);
+                    navigator.clipboard.writeText(block.textContent || '').then(() => {
+                        const check = document.createElement('i');
+                        check.className = 'bi bi-check-lg text-success';
+                        check.setAttribute('aria-hidden', 'true');
+                        btn.replaceChildren(check);
+                        window.setTimeout(() => btn.replaceChildren(clip.cloneNode(true)), 2000);
+                    }).catch((err) => {
+                        console.error('Copy code failed:', err);
+                        this.showToast('Failed to copy code.');
                     });
-                };
-                b.parentElement.appendChild(btn);
+                });
+                block.parentElement.appendChild(btn);
             });
         }
 
         ensureResultCardExists() {
-            const existing = document.getElementById('results-card');
-            if (existing) return;
+            if (document.getElementById('results-card')) return;
             document.getElementById('empty-state')?.remove();
-
-            // Use ViewRenderer to generate HTML
-            document.getElementById('response-area-wrapper').insertAdjacentHTML('beforeend', ViewRenderer.renderResultCard());
-            this.setupDownloads();
+            document.getElementById('response-area-wrapper')?.appendChild(ViewRenderer.renderResultCard());
+            this.setupExports();
         }
 
-        setupAutoScroll() {
-            setTimeout(() => document.getElementById('results-card')?.scrollIntoView({
-                behavior: 'smooth',
-                block: 'nearest'
-            }), 100);
-        }
-
-        setupDownloads() {
-            document.querySelectorAll('.download-action').forEach(btn => {
-                btn.onclick = (e) => {
+        setupExports() {
+            document.querySelectorAll('.download-action').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
                     e.preventDefault();
-                    document.getElementById('dl_raw').value = document.getElementById('raw-response').value;
-                    document.getElementById('dl_format').value = e.target.dataset.format;
-                    document.getElementById('downloadForm').submit();
-                };
+                    const raw = document.getElementById('raw-response');
+                    const dlRaw = document.getElementById('dl_raw');
+                    const dlFmt = document.getElementById('dl_format');
+                    const dlForm = document.getElementById('downloadForm');
+                    if (raw instanceof HTMLTextAreaElement && dlRaw instanceof HTMLInputElement && dlFmt instanceof HTMLInputElement && dlForm instanceof HTMLFormElement) {
+                        dlRaw.value = raw.value;
+                        dlFmt.value = e.currentTarget.dataset.format || 'pdf';
+                        dlForm.submit();
+                    }
+                });
             });
             const mainCopyBtn = document.getElementById('copyFullResponseBtn');
-            if (mainCopyBtn) mainCopyBtn.onclick = () => this.copyContent('text', mainCopyBtn);
-
-            document.querySelectorAll('.copy-format-action').forEach(btn => {
-                btn.onclick = (e) => {
-                    e.preventDefault();
-                    this.copyContent(e.target.dataset.format, mainCopyBtn);
-                };
-            });
+            if (mainCopyBtn instanceof HTMLButtonElement) {
+                mainCopyBtn.addEventListener('click', () => this.copyContent('text', mainCopyBtn));
+                document.querySelectorAll('.copy-format-action').forEach((btn) => {
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        this.copyContent(e.currentTarget.dataset.format || 'text', mainCopyBtn);
+                    });
+                });
+            }
         }
 
         copyContent(format, btn) {
             const raw = document.getElementById('raw-response');
             const body = document.getElementById('ai-response-body');
-            if (!raw || !body) return;
+            if (!(raw instanceof HTMLTextAreaElement) || !(body instanceof HTMLElement)) return;
 
             let content = '';
-            switch (format) {
-                case 'markdown':
-                    content = raw.value;
-                    break;
-                case 'html':
-                    content = body.innerHTML;
-                    break;
-                default:
-                    content = body.innerText;
-            }
+            if (format === 'markdown') content = raw.value;
+            else if (format === 'html') content = body.innerHTML;
+            else content = body.innerText;
+
             if (!content.trim()) {
-                this.showToast('Nothing to copy.');
+                this.showStatus('Nothing to copy.', 'warning');
                 return;
             }
-
             navigator.clipboard.writeText(content).then(() => {
-                this.showToast('Copied!');
-                if (btn) {
-                    const original = btn.innerHTML;
-                    btn.innerHTML = '<i class="bi bi-check-lg"></i> Copied';
-                    setTimeout(() => btn.innerHTML = original, 2000);
+                this.showStatus('Copied!', 'success');
+                if (btn instanceof HTMLButtonElement) {
+                    const original = Array.from(btn.childNodes).map((n) => n.cloneNode(true));
+                    const check = document.createElement('i');
+                    check.className = 'bi bi-check-lg me-1';
+                    check.setAttribute('aria-hidden', 'true');
+                    btn.replaceChildren(check, document.createTextNode('Copied'));
+                    window.setTimeout(() => btn.replaceChildren(...original), 2000);
                 }
+            }).catch((err) => {
+                console.error('Copy failed:', err);
+                this.showStatus('Clipboard permission denied.', 'danger');
             });
         }
 
-        setLoading(loading) {
-            if (loading) {
+        setLoading(isLoading) {
+            if (!(this.generateBtn instanceof HTMLButtonElement)) return;
+            if (isLoading) {
                 this.generateBtn.disabled = true;
-                this.generateBtn.innerHTML = '<span class="spinner-border spinner-border-sm text-white"></span>';
+                const spinner = document.createElement('span');
+                spinner.className = 'spinner-border spinner-border-sm text-white';
+                spinner.setAttribute('role', 'status');
+                spinner.setAttribute('aria-hidden', 'true');
+                this.generateBtn.replaceChildren(spinner);
             } else {
                 this.generateBtn.disabled = false;
-                this.generateBtn.innerHTML = '<i class="bi bi-arrow-up text-white fs-5"></i>';
+                const icon = document.createElement('i');
+                icon.className = 'bi bi-arrow-up text-white';
+                icon.setAttribute('aria-hidden', 'true');
+                this.generateBtn.replaceChildren(icon);
             }
+        }
+
+        setupAutoScroll() {
+            window.setTimeout(() => document.getElementById('results-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
         }
     }
 
-    /**
-     * MediaUploader
-     * 
-     * Manages the file upload workflow with a focus on UX availability options (Drag & Drop + Click).
-     * 
-     * Features:
-     * - Queue System: Uploads files sequentially (one-by-one) to prevent server overload.
-     * - UI Sync: Creates visual chips immediately, updates status (spinning -> success/error) asynchronously.
-     * - Form Linking: Appends hidden inputs for `file_id`s so the main form knows what to attach to the prompt.
-     */
     class MediaUploader {
         constructor(app) {
             this.app = app;
             this.files = new Map();
+            this.cancelled = new Set();
         }
 
         init() {
-            const input = document.getElementById('media-input-trigger');
             const area = document.getElementById('mediaUploadArea');
-            if (!input || !area) return;
+            const inp = document.getElementById('media-input-trigger');
+            if (!area || !(inp instanceof HTMLInputElement)) return;
 
-            input.onchange = (e) => this.handleFiles(e.target.files);
-
-            // Drag and drop
-            area.ondragover = (e) => {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((ev) => area.addEventListener(ev, (e) => {
                 e.preventDefault();
-                area.classList.add('dragover');
-            };
-            area.ondragleave = () => area.classList.remove('dragover');
-            area.ondrop = (e) => {
-                e.preventDefault();
-                area.classList.remove('dragover');
-                this.handleFiles(e.dataTransfer.files);
-            };
+                e.stopPropagation();
+            }));
+            area.addEventListener('drop', (e) => this.handleFiles(e.dataTransfer.files));
+            inp.addEventListener('change', (e) => {
+                this.handleFiles(e.target.files);
+                inp.value = '';
+            });
+            document.getElementById('upload-list-wrapper')?.addEventListener('click', (e) => {
+                const btn = e.target instanceof Element ? e.target.closest('.remove-btn') : null;
+                if (btn instanceof HTMLElement && btn.dataset.id) {
+                    this.cancelled.add(btn.dataset.id);
+                    this.removeFile(btn.dataset.id);
+                }
+            });
         }
 
-        async handleFiles(fileList) {
+        handleFiles(fileList) {
             if (this.files.size + fileList.length > APP_CONFIG.limits.maxFiles) {
-                this.app.ui.showToast(`File limit reached (Max: ${APP_CONFIG.limits.maxFiles} files)`);
+                this.app.ui.showStatus(`File limit reached (Max: ${APP_CONFIG.limits.maxFiles} files)`, 'warning');
                 return;
             }
-
-            Array.from(fileList).forEach(file => {
-                // Check both type and size with specific error messages
+            Array.from(fileList).forEach((file) => {
                 if (!APP_CONFIG.limits.supportedTypes.includes(file.type)) {
-                    this.app.ui.showToast(`Unsupported file type: ${file.name}`);
+                    this.app.ui.showStatus(`Unsupported file type: ${file.name}`, 'danger');
                     return;
                 }
                 if (file.size > APP_CONFIG.limits.maxFileSize) {
                     const maxMB = (APP_CONFIG.limits.maxFileSize / (1024 * 1024)).toFixed(1);
-                    this.app.ui.showToast(`File too large: ${file.name} (Max: ${maxMB}MB)`);
+                    this.app.ui.showStatus(`File too large: ${file.name} (Max: ${maxMB}MB)`, 'danger');
                     return;
                 }
-                this.uploadFile(file);
+                const id = Math.random().toString(36).substring(2, 11);
+                this.renderFileChip(id, file.name);
+                this.uploadFile(id, file);
             });
         }
 
-        async uploadFile(file) {
-            const id = Math.random().toString(36).substr(2, 9);
-            let cancelled = false; // RC-2: guard against orphaned hidden inputs
-            this.renderFileChip(id, file.name);
-
-            // Wire remove button before upload completes
-            document.getElementById(`file-item-${id}`)?.querySelector('.remove-btn')?.addEventListener('click', () => {
-                cancelled = true;
-                this.removeFile(id);
-            });
-
+        async uploadFile(id, file) {
             const fd = new FormData();
             fd.append('file', file);
-
             try {
                 const res = await this.app.sendAjax(APP_CONFIG.endpoints.upload, fd);
-                if (cancelled) return; // RC-2: file was removed mid-upload
+                if (this.cancelled.has(id)) return;
                 if (res.status === 'success') {
                     this.files.set(id, res.file_id);
                     this.updateFileChip(id, true);
                     this.updateHiddenInputs();
                 } else {
                     this.removeFile(id);
-                    this.app.ui.showToast(res.message || 'Upload failed');
+                    this.app.ui.showStatus(res.message || 'Upload failed', 'danger');
                 }
             } catch (e) {
-                if (!cancelled) {
+                if (!this.cancelled.has(id)) {
                     this.removeFile(id);
-                    this.app.ui.showToast('Upload error');
+                    this.app.ui.showStatus(e instanceof Error ? e.message : 'Upload error', 'danger');
                 }
             }
         }
 
         renderFileChip(id, name) {
-            // Use ViewRenderer and safe DOM insertion
-            const el = document.createElement('div');
-            el.innerHTML = ViewRenderer.renderFileChip(id, name);
-            const chip = el.firstElementChild; // Safe traversal
-            document.getElementById('upload-list-wrapper').appendChild(chip);
+            const chip = ViewRenderer.renderFileChip(id, name);
+            document.getElementById('upload-list-wrapper')?.appendChild(chip);
         }
 
         updateFileChip(id, success) {
-            const chip = document.getElementById(`file-${id}`);
+            const chip = document.getElementById(`file-item-${id}`);
             if (chip) {
-                chip.querySelector('.progress-ring').remove();
-                chip.querySelector('.file-name').classList.add('text-success');
+                chip.querySelector('.progress-ring')?.remove();
+                chip.querySelector('.file-name')?.classList.add(success ? 'text-success' : 'text-danger');
+                chip.classList.add(success ? 'border-success' : 'border-danger');
             }
         }
 
@@ -1384,17 +873,23 @@
             if (serverId) {
                 const fd = new FormData();
                 fd.append('file_id', serverId);
-                this.app.sendAjax(APP_CONFIG.endpoints.deleteMedia, fd).catch(() => {});
+                try {
+                    await this.app.sendAjax(APP_CONFIG.endpoints.deleteMedia, fd);
+                } catch (err) {
+                    console.error('Failed to delete media:', err);
+                    this.app.ui.showToast('Failed to remove attachment from server.');
+                }
             }
             this.files.delete(id);
-            document.getElementById(`file-${id}`)?.remove();
+            document.getElementById(`file-item-${id}`)?.remove();
             this.updateHiddenInputs();
         }
 
         updateHiddenInputs() {
             const container = document.getElementById('uploaded-files-container');
-            container.innerHTML = '';
-            this.files.forEach(serverId => {
+            if (!(container instanceof HTMLElement)) return;
+            container.replaceChildren();
+            this.files.forEach((serverId) => {
                 const input = document.createElement('input');
                 input.type = 'hidden';
                 input.name = 'uploaded_media[]';
@@ -1404,16 +899,6 @@
         }
     }
 
-    /**
-     * PromptManager
-     * 
-     * Handles the CRUD operations for saved prompts ("blueprints").
-     * 
-     * UI Interaction:
-     * - Populates the "Saved Prompts" dropdown.
-     * - Injects selected prompt text into the main textarea/TinyMCE editor.
-     * - Intercepts the "Save Prompt" modal submission.
-     */
     class PromptManager {
         constructor(app) {
             this.app = app;
@@ -1424,24 +909,31 @@
             const loadBtn = document.getElementById('usePromptBtn');
             const deleteBtn = document.getElementById('deletePromptBtn');
 
-            if (select) {
-                select.onchange = () => deleteBtn.disabled = !select.value;
-                loadBtn.onclick = () => {
+            if (select instanceof HTMLSelectElement && loadBtn instanceof HTMLButtonElement && deleteBtn instanceof HTMLButtonElement) {
+                select.addEventListener('change', () => { deleteBtn.disabled = !select.value; });
+                loadBtn.addEventListener('click', () => {
                     const txt = select.value;
                     if (txt) {
-                        if (typeof tinymce !== 'undefined') tinymce.get('prompt')?.setContent(txt);
-                        else document.getElementById('prompt').value = txt;
+                        if (typeof tinymce !== 'undefined' && tinymce.get('prompt')) {
+                            tinymce.get('prompt').setContent(txt);
+                        } else {
+                            const p = document.getElementById('prompt');
+                            if (p instanceof HTMLTextAreaElement) p.value = txt;
+                        }
                     }
-                };
-                deleteBtn.onclick = () => this.deletePrompt(select.selectedOptions[0].dataset.id);
+                });
+                deleteBtn.addEventListener('click', () => this.deletePrompt(select.selectedOptions[0]?.dataset.id));
             }
 
-            // Auto-populate Save Prompt Modal
             const modal = document.getElementById('savePromptModal');
             if (modal) {
                 modal.addEventListener('show.bs.modal', () => {
-                    const editor = (typeof tinymce !== 'undefined') ? tinymce.get('prompt') : null;
-                    document.getElementById('modalPromptText').value = editor ? editor.getContent() : document.getElementById('prompt').value;
+                    const editor = typeof tinymce !== 'undefined' ? tinymce.get('prompt') : null;
+                    const modalText = document.getElementById('modalPromptText');
+                    const promptEl = document.getElementById('prompt');
+                    if (modalText instanceof HTMLTextAreaElement) {
+                        modalText.value = editor ? editor.getContent() : (promptEl instanceof HTMLTextAreaElement ? promptEl.value : '');
+                    }
                 });
             }
 
@@ -1450,25 +942,20 @@
 
         async inputSavePrompt(e) {
             e.preventDefault();
-            const fd = new FormData(e.target);
+            const form = e.currentTarget;
+            if (!(form instanceof HTMLFormElement)) return;
             try {
-                const d = await this.app.sendAjax(e.target.action, fd);
+                const d = await this.app.sendAjax(form.action, new FormData(form));
                 if (d.status === 'success') {
-                    bootstrap.Modal.getInstance(document.getElementById('savePromptModal')).hide();
-                    this.app.ui.showToast('Prompt saved!');
-
-                    // Update UI dynamically
-                    if (d.prompt) {
-                        this.addPromptToUI(d.prompt);
-                    }
-
-                    // Clear form
-                    e.target.reset();
+                    bootstrap.Modal.getInstance(document.getElementById('savePromptModal'))?.hide();
+                    this.app.ui.showStatus('Prompt saved!', 'success');
+                    if (d.prompt) this.addPromptToUI(d.prompt);
+                    form.reset();
                 } else {
-                    this.app.ui.showToast(d.message || 'Save failed');
+                    this.app.ui.showStatus(d.message || 'Save failed', 'danger');
                 }
-            } catch (e) {
-                this.app.ui.showToast('Error saving prompt');
+            } catch (err) {
+                this.app.ui.showStatus(err instanceof Error ? err.message : 'Error saving prompt', 'danger');
             }
         }
 
@@ -1477,65 +964,64 @@
             const container = document.getElementById('savedPromptsContainer');
             const emptyAlert = document.getElementById('no-prompts-alert');
 
-            // Show container if it was hidden
-            if (container.classList.contains('d-none')) {
-                container.classList.remove('d-none');
-                emptyAlert.classList.add('d-none');
-            }
+            container?.classList.remove('d-none');
+            emptyAlert?.classList.add('d-none');
 
-            // Add new option to select
-            const option = document.createElement('option');
-            option.value = prompt.prompt_text;
-            option.dataset.id = prompt.id;
-            option.textContent = prompt.title;
-            select.appendChild(option);
+            if (select instanceof HTMLSelectElement) {
+                const option = document.createElement('option');
+                option.value = prompt.prompt_text;
+                option.dataset.id = prompt.id;
+                option.textContent = prompt.title;
+                select.appendChild(option);
+            }
         }
 
-        async deletePrompt(id) {
-            if (!confirm('Delete this prompt?')) return;
-            try {
-                const d = await this.app.sendAjax(`${APP_CONFIG.endpoints.deletePromptBase}/${id}`);
-                if (d.status === 'success') {
-                    this.app.ui.showToast('Prompt deleted');
-                    this.removePromptFromUI(id);
-                } else {
-                    this.app.ui.showToast('Delete failed');
-                }
-            } catch (e) {
-                this.app.ui.showToast('Error deleting prompt');
+        deletePrompt(id) {
+            if (!id) return;
+            const confirmModalEl = document.getElementById('confirmActionModal');
+            const confirmMsgEl = document.getElementById('confirmActionModalMessage');
+            const confirmBtnEl = document.getElementById('confirmActionModalBtn');
+            if (!(confirmModalEl instanceof HTMLElement) || !(confirmMsgEl instanceof HTMLElement) || !(confirmBtnEl instanceof HTMLButtonElement)) {
+                return;
             }
+            confirmMsgEl.textContent = 'Delete this saved prompt?';
+            const modal = bootstrap.Modal.getOrCreateInstance(confirmModalEl);
+            const onConfirm = async () => {
+                confirmBtnEl.removeEventListener('click', onConfirm);
+                modal.hide();
+                try {
+                    const d = await this.app.sendAjax(`${APP_CONFIG.endpoints.deletePromptBase}/${id}`);
+                    if (d.status === 'success') {
+                        this.app.ui.showStatus('Prompt deleted.', 'success');
+                        this.removePromptFromUI(id);
+                    } else {
+                        this.app.ui.showStatus('Delete failed.', 'danger');
+                    }
+                } catch (e) {
+                    this.app.ui.showStatus(e instanceof Error ? e.message : 'Error deleting prompt.', 'danger');
+                }
+            };
+            confirmBtnEl.addEventListener('click', onConfirm, { once: true });
+            modal.show();
         }
 
         removePromptFromUI(id) {
             const select = document.getElementById('savedPrompts');
+            if (!(select instanceof HTMLSelectElement)) return;
             const option = select.querySelector(`option[data-id="${id}"]`);
-
             if (option) {
                 option.remove();
-
-                // If no prompts left, show empty state
-                if (select.options.length <= 1) { // Only the "Select..." option remains
-                    document.getElementById('savedPromptsContainer').classList.add('d-none');
-                    document.getElementById('no-prompts-alert').classList.remove('d-none');
-                    document.getElementById('deletePromptBtn').disabled = true;
+                if (select.options.length <= 1) {
+                    document.getElementById('savedPromptsContainer')?.classList.add('d-none');
+                    document.getElementById('no-prompts-alert')?.classList.remove('d-none');
+                    const delBtn = document.getElementById('deletePromptBtn');
+                    if (delBtn instanceof HTMLButtonElement) delBtn.disabled = true;
                 }
-
-                // Reset select
                 select.value = '';
             }
         }
     }
 
-    /**
-     * HistoryManager
-     * 
-     * Manages the sidebar history list, including pagination (Load More) and deletion.
-     * 
-     * Key Logic:
-     * - Pagination: Tracks `offset` and `limit` to fetch history in chunks.
-     * - Date Grouping: Checks `lastDate` to inject new Date headers when the day changes between items.
-     * - DOM Injection: Uses ViewRenderer to create secure HTML elements.
-     */
     class HistoryManager {
         static HISTORY_PAGE_SIZE = 5;
 
@@ -1544,7 +1030,7 @@
             this.listEl = document.getElementById('history-list');
             this.loadingEl = document.getElementById('memory-loading');
             this.isLoaded = false;
-            this.isEmpty = true; // Reliable flag; avoids fragile DOM class inspection
+            this.isEmpty = true;
             this.offset = 0;
             this.limit = HistoryManager.HISTORY_PAGE_SIZE;
             this.hasMore = true;
@@ -1552,146 +1038,136 @@
         }
 
         init() {
-            // Load history when tab is shown
-            const tabBtn = document.getElementById('memory-tab');
-            if (tabBtn) {
-                tabBtn.addEventListener('shown.bs.tab', () => {
-                    if (!this.isLoaded) this.fetchHistory();
-                });
-            }
+            document.getElementById('memory-tab')?.addEventListener('shown.bs.tab', () => {
+                if (!this.isLoaded) this.fetchHistory();
+            });
 
-            // Bind click events for deletion and load more
-            this.listEl.addEventListener('click', (e) => {
-                const deleteBtn = e.target.closest('.delete-memory-btn');
-                if (deleteBtn) {
+            this.listEl?.addEventListener('click', (e) => {
+                const target = e.target instanceof Element ? e.target : null;
+                if (!target) return;
+
+                const deleteBtn = target.closest('.delete-memory-btn');
+                if (deleteBtn instanceof HTMLElement) {
                     e.stopPropagation();
                     this.deleteItem(deleteBtn.dataset.id);
                     return;
                 }
 
-                const loadMoreBtn = e.target.closest('.load-more-btn');
-                if (loadMoreBtn) {
+                const loadMoreBtn = target.closest('.load-more-btn');
+                if (loadMoreBtn instanceof HTMLElement) {
                     e.preventDefault();
                     this.loadMore();
                     return;
                 }
 
-                // Allow tap to full display of content
-                const item = e.target.closest('.memory-item');
-                if (item) {
-                    const truncates = item.querySelectorAll('.text-truncate');
-                    if (truncates.length > 0) {
-                        truncates.forEach(el => {
-                            el.classList.remove('text-truncate');
-                            el.style.whiteSpace = 'normal';
-                        });
-                    } else {
-                        const expanded = item.querySelectorAll('[style*="white-space: normal"]');
-                        expanded.forEach(el => {
-                            el.classList.add('text-truncate');
-                            el.style.whiteSpace = '';
-                        });
-                    }
+                const item = target.closest('.memory-item');
+                if (item instanceof HTMLElement) {
+                    item.querySelectorAll('.small').forEach((el) => {
+                        el.classList.toggle('text-truncate');
+                    });
                 }
             });
         }
 
         async fetchHistory(append = false) {
             if (!append) {
-                this.loadingEl.classList.remove('d-none');
-                this.listEl.classList.add('d-none');
+                this.loadingEl?.classList.remove('d-none');
+                this.listEl?.classList.add('d-none');
             }
 
-            // Show loading state on Load More button if appending
-            const loadMoreBtn = this.listEl.querySelector('.load-more-btn');
-            if (append && loadMoreBtn) {
+            const loadMoreBtn = this.listEl?.querySelector('.load-more-btn');
+            if (append && loadMoreBtn instanceof HTMLButtonElement) {
                 loadMoreBtn.disabled = true;
-                loadMoreBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Loading...';
+                const spinner = document.createElement('span');
+                spinner.className = 'spinner-border spinner-border-sm me-2';
+                spinner.setAttribute('role', 'status');
+                spinner.setAttribute('aria-hidden', 'true');
+                loadMoreBtn.replaceChildren(spinner, document.createTextNode('Loading...'));
             }
 
             try {
                 const fd = new FormData();
-                fd.append('limit', this.limit);
-                fd.append('offset', this.offset);
+                fd.append('limit', String(this.limit));
+                fd.append('offset', String(this.offset));
                 const d = await this.app.sendAjax(APP_CONFIG.endpoints.history, fd);
 
                 if (d.status === 'success') {
                     this.renderList(d.history, append);
                     this.isLoaded = true;
                     if (d.history.length > 0) this.isEmpty = false;
-
-                    // Update pagination state
                     this.offset += d.history.length;
                     this.hasMore = d.history.length === this.limit;
-
-                    // Update or remove Load More button
                     this.updateLoadMoreButton();
                 }
             } catch (e) {
-                if (!append) {
-                    this.listEl.innerHTML = '<div class="text-center text-danger mt-4"><small>Failed to load history.</small></div>';
+                if (!append && this.listEl) {
+                    this.listEl.replaceChildren(ViewRenderer.renderErrorHistory());
                 }
             } finally {
                 if (!append) {
-                    this.loadingEl.classList.add('d-none');
-                    this.listEl.classList.remove('d-none');
+                    this.loadingEl?.classList.add('d-none');
+                    this.listEl?.classList.remove('d-none');
                 }
             }
         }
 
         renderList(items, append = false) {
+            if (!this.listEl) return;
             if (!items || items.length === 0) {
-                if (!append) {
-                    this.listEl.innerHTML = '<div class="text-center text-muted mt-5 small">No interaction history yet.</div>';
-                }
+                if (!append) this.listEl.replaceChildren(ViewRenderer.renderEmptyHistory());
                 return;
             }
-
             if (!append) {
-                this.listEl.innerHTML = '';
+                this.listEl.replaceChildren();
                 this.currentLastDate = '';
             } else {
-                // Remove existing Load More button before appending
-                const existingBtn = this.listEl.querySelector('.load-more-btn');
-                if (existingBtn) existingBtn.remove();
+                this.listEl.querySelector('.load-more-btn')?.closest('div')?.remove();
             }
 
             let lastDate = this.currentLastDate;
-
-            items.forEach(item => {
+            items.forEach((item) => {
                 const date = this.formatDate(item.timestamp);
-
                 if (date !== lastDate) {
                     this.listEl.appendChild(ViewRenderer.renderHistoryHeader(date));
                     lastDate = date;
                     this.currentLastDate = date;
                 }
-
                 this.listEl.appendChild(ViewRenderer.renderHistoryItem(item));
             });
         }
 
-        async deleteItem(id) {
-            if (!confirm('Forget this interaction?')) return;
-
-            const itemEl = this.listEl.querySelector(`.memory-item[data-id="${id}"]`);
-            if (itemEl) itemEl.style.opacity = '0.5';
-
-            const fd = new FormData();
-            fd.append('unique_id', id);
-
-            try {
-                const d = await this.app.sendAjax(APP_CONFIG.endpoints.deleteHistory, fd);
-                if (d.status === 'success') {
-                    if (itemEl) itemEl.remove();
-                } else {
-                    if (itemEl) itemEl.style.opacity = '1';
-                    this.app.ui.showToast('Failed to delete.');
-                }
-            } catch (e) {
-                if (itemEl) itemEl.style.opacity = '1';
-                this.app.ui.showToast('Error deleting item.');
+        deleteItem(id) {
+            if (!id) return;
+            const confirmModalEl = document.getElementById('confirmActionModal');
+            const confirmMsgEl = document.getElementById('confirmActionModalMessage');
+            const confirmBtnEl = document.getElementById('confirmActionModalBtn');
+            if (!(confirmModalEl instanceof HTMLElement) || !(confirmMsgEl instanceof HTMLElement) || !(confirmBtnEl instanceof HTMLButtonElement)) {
+                return;
             }
+            confirmMsgEl.textContent = 'Forget this interaction?';
+            const modal = bootstrap.Modal.getOrCreateInstance(confirmModalEl);
+            const onConfirm = async () => {
+                confirmBtnEl.removeEventListener('click', onConfirm);
+                modal.hide();
+                const itemEl = this.listEl?.querySelector(`.memory-item[data-id="${id}"]`);
+                if (itemEl instanceof HTMLElement) itemEl.classList.add('opacity-50');
+                const fd = new FormData();
+                fd.append('unique_id', id);
+                try {
+                    const d = await this.app.sendAjax(APP_CONFIG.endpoints.deleteHistory, fd);
+                    if (d.status === 'success') {
+                        itemEl?.remove();
+                    } else {
+                        if (itemEl instanceof HTMLElement) itemEl.classList.remove('opacity-50');
+                        this.app.ui.showStatus('Failed to delete.', 'danger');
+                    }
+                } catch (e) {
+                    if (itemEl instanceof HTMLElement) itemEl.classList.remove('opacity-50');
+                    this.app.ui.showStatus('Error deleting item.', 'danger');
+                }
+            };
+            confirmBtnEl.addEventListener('click', onConfirm, { once: true });
+            modal.show();
         }
 
         async loadMore() {
@@ -1699,114 +1175,61 @@
         }
 
         updateLoadMoreButton() {
-            // Remove existing button if present
-            const existingBtn = this.listEl.querySelector('.load-more-btn');
-            if (existingBtn) existingBtn.remove();
-
-            // Add button only if there are more items
-            if (this.hasMore) {
-                this.listEl.appendChild(ViewRenderer.renderLoadMoreButton());
-            }
+            this.listEl?.querySelector('.load-more-btn')?.closest('div')?.remove();
+            if (this.hasMore) this.listEl?.appendChild(ViewRenderer.renderLoadMoreButton());
         }
 
         formatDate(timestamp) {
-            let date;
-            if (typeof timestamp === 'string' && timestamp.indexOf(' ') > 0) {
-                date = new Date(timestamp.replace(' ', 'T'));
-            } else {
-                date = new Date(timestamp);
-            }
-
+            const date = (typeof timestamp === 'string' && timestamp.indexOf(' ') > 0) ? new Date(timestamp.replace(' ', 'T')) : new Date(timestamp);
             if (isNaN(date.getTime())) return 'Today';
-
-            return date.toLocaleDateString(undefined, {
-                weekday: 'short',
-                month: 'short',
-                day: 'numeric'
-            });
-        }
-
-        escapeHtml(text) {
-            if (!text) return '';
-            return text
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
+            return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
         }
 
         addItem(item, aiRaw) {
-            // Purge pending items upon successful persistence
+            if (!this.listEl) return;
             if (item.id && !item.id.toString().startsWith('pending-')) {
-                document.querySelectorAll('.memory-item[data-id^="pending-"]').forEach(el => el.remove());
+                document.querySelectorAll('.memory-item[data-id^="pending-"]').forEach((el) => el.remove());
             }
-
-            // Clear the placeholder stub using the reliable isEmpty flag
-            if (this.isEmpty) this.listEl.innerHTML = '';
+            if (this.isEmpty) this.listEl.replaceChildren();
             const dateStr = this.formatDate(item.timestamp);
-            let header = Array.from(this.listEl.querySelectorAll('.memory-date-header')).find(h => h.textContent.trim() === dateStr);
+            let header = Array.from(this.listEl.querySelectorAll('.memory-date-header')).find((h) => h.textContent?.trim() === dateStr);
             if (!header) {
                 header = ViewRenderer.renderHistoryHeader(dateStr);
                 this.listEl.prepend(header);
             }
-            // Construct partial item to fit interface expected by renderer
-            const newItem = {
+            const el = ViewRenderer.renderHistoryItem({
                 unique_id: item.id,
                 user_input: item.user_input,
                 ai_output: aiRaw,
                 context_files: item.context_files
-            };
-            const el = ViewRenderer.renderHistoryItem(newItem);
+            });
             header.after(el);
-            this.isEmpty = false; // Mark list as populated
+            this.isEmpty = false;
         }
 
         highlightContext(ids) {
             if (!Array.isArray(ids)) return;
-
-            // Clear previous highlight
-            this.listEl.querySelectorAll('.active-context').forEach(el => el.classList.remove('active-context'));
-
+            this.listEl?.querySelectorAll('.border-primary').forEach((el) => el.classList.remove('border-primary', 'bg-primary-subtle'));
             let firstMatch = null;
-            ids.forEach(id => {
-                const el = this.listEl.querySelector(`.memory-item[data-id="${id}"]`);
-                if (el) {
-                    el.classList.add('active-context');
+            ids.forEach((id) => {
+                const el = this.listEl?.querySelector(`.memory-item[data-id="${id}"]`);
+                if (el instanceof HTMLElement) {
+                    el.classList.add('border-primary', 'bg-primary-subtle');
                     if (!firstMatch) firstMatch = el;
                 }
             });
-
             if (firstMatch && document.getElementById('assistantMode')?.checked) {
                 const tabEl = document.getElementById('memory-tab');
-                const tab = bootstrap.Tab.getInstance(tabEl) || new bootstrap.Tab(tabEl);
-                tab.show();
-
-                setTimeout(() => firstMatch.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center'
-                }), 300);
+                if (tabEl) (bootstrap.Tab.getInstance(tabEl) || new bootstrap.Tab(tabEl)).show();
+                window.setTimeout(() => firstMatch?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
             }
         }
     }
 
-    /**
-     * StreamHandler
-     * 
-     * Manages Server-Sent Events (SSE) for real-time AI responses.
-     * 
-     * Core Complexity:
-     * - Chunk Parsing: Decodes binary stream chunks into text.
-     * - Event Splitting: Separates `data: {...}` lines from the stream buffer.
-     * - JSON Validation: Safely parses partial/full JSON objects.
-     * - Dual-Mode Rendering: Distinguishes between 'thought' (reasoning models) and 'text' (final answer) 
-     *   to render them in separate UI blocks (folding details vs markdown body).
-     */
     class StreamHandler {
         constructor(app) {
             this.app = app;
             this.buffer = '';
-            this.firstChunk = true;
             this.contextFiles = [];
         }
 
@@ -1815,38 +1238,31 @@
             this.app.ui.ensureResultCardExists();
             const body = document.getElementById('ai-response-body');
             const raw = document.getElementById('raw-response');
-            body.innerHTML = '';
-            raw.value = '';
+            if (body instanceof HTMLElement) body.replaceChildren();
+            if (raw instanceof HTMLTextAreaElement) raw.value = '';
 
             try {
-                if (!formData.has(APP_CONFIG.csrfName)) formData.append(APP_CONFIG.csrfName, this.app.csrfHash);
-
+                if (!formData.has(APP_CONFIG.csrfName)) formData.append(APP_CONFIG.csrfName, window.getCSRFToken());
                 const response = await fetch(APP_CONFIG.endpoints.stream, {
                     method: 'POST',
                     body: formData,
                     headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': window.getCSRFToken()
                     }
                 });
 
                 const reader = response.body.getReader();
                 const decoder = new TextDecoder();
-
                 while (true) {
-                    const {
-                        done,
-                        value
-                    } = await reader.read();
+                    const { done, value } = await reader.read();
                     if (done) break;
-
-                    const chunk = decoder.decode(value, {
-                        stream: true
-                    });
+                    const chunk = decoder.decode(value, { stream: true });
                     this._processBuffer(chunk, body, raw);
                 }
             } catch (e) {
-                console.error(e);
-                this.app.ui.injectFlashError("Stream connection interrupted.");
+                console.error('Stream error:', e);
+                this.app.ui.injectFlashError('Stream connection interrupted.');
             } finally {
                 this.app.ui.setLoading(false);
                 this.app.ui.setupCodeHighlighting();
@@ -1855,13 +1271,12 @@
 
         _processBuffer(chunk, body, raw) {
             this.buffer += chunk;
-            const lines = this.buffer.split("\n");
-            this.buffer = lines.pop();
-
+            const lines = this.buffer.split('\n');
+            this.buffer = lines.pop() || '';
             for (const line of lines) {
-                if (line.startsWith("data: ")) {
+                if (line.startsWith('data: ')) {
                     this._handleDataChunk(line.substring(6), body, raw);
-                } else if (line.startsWith("event: close")) {
+                } else if (line.startsWith('event: close')) {
                     this.app.ui.setLoading(false);
                     this.app.ui.setupCodeHighlighting();
                 }
@@ -1888,12 +1303,16 @@
                     this.app.interaction.onInteractionComplete(data, raw.value, this.contextFiles);
                 }
                 this.app.ui.setupAutoScroll();
-            } catch (e) {}
+            } catch (e) {
+                console.error('Stream chunk parse error:', e, jsonStr);
+            }
         }
 
         _handleThoughtChunk(thought, body, raw) {
+            if (!(body instanceof HTMLElement) || !(raw instanceof HTMLTextAreaElement)) return;
             this._ensureThinkingBlock(body);
-            this._appendToThinkingBlock(body, thought);
+            const contentDiv = body.querySelector('.thinking-block .thinking-content');
+            if (contentDiv) contentDiv.textContent += thought;
             if (!raw.value.includes('=== THINKING PROCESS ===')) {
                 raw.value = '=== THINKING PROCESS ===\n\n' + raw.value;
             }
@@ -1901,14 +1320,20 @@
         }
 
         _handleTextChunk(text, body, raw) {
+            if (!(body instanceof HTMLElement) || !(raw instanceof HTMLTextAreaElement)) return;
             if (raw.value.includes('=== THINKING PROCESS ===') && !raw.value.includes('=== ANSWER ===')) {
                 raw.value += '\n\n=== ANSWER ===\n\n';
             }
-            this._preserveThinkingBlockWhileUpdating(body, () => {
-                raw.value += text;
-                // Simple incremental markdown parsing can be expensive, but we'll follow Gemini's pattern
-                body.innerHTML = marked.parse(this._getAnswerPart(raw.value));
-            });
+            const thinkingBlock = body.querySelector('.thinking-block');
+            raw.value += text;
+            const parsedHtml = typeof marked !== 'undefined' ? marked.parse(this._getAnswerPart(raw.value)) : this._getAnswerPart(raw.value);
+            const doc = new DOMParser().parseFromString(parsedHtml, 'text/html');
+            const nodes = Array.from(doc.body.childNodes);
+            if (thinkingBlock) {
+                body.replaceChildren(thinkingBlock, ...nodes);
+            } else {
+                body.replaceChildren(...nodes);
+            }
         }
 
         _getAnswerPart(fullRaw) {
@@ -1916,65 +1341,29 @@
             return split.length > 1 ? split[1] : fullRaw.replace('=== THINKING PROCESS ===\n\n', '');
         }
 
-        /**
-         * Ensure thinking block exists in the body element
-         * @private
-         */
         _ensureThinkingBlock(bodyEl) {
             if (bodyEl.querySelector('.thinking-block')) return;
-
             const thinkingBlock = document.createElement('details');
             thinkingBlock.className = 'thinking-block mb-3';
-            thinkingBlock.open = true; // Auto-open for better UX
+            thinkingBlock.open = true;
 
             const summary = document.createElement('summary');
             summary.textContent = 'Thinking Process';
-            summary.className = 'cursor-pointer text-muted fw-bold small';
+            summary.className = 'text-body-secondary fw-semibold small';
 
             const content = document.createElement('div');
-            content.className = 'thinking-content fst-italic text-muted p-2 border-start mt-1 small';
+            content.className = 'thinking-content fst-italic text-body-secondary p-2 border-start mt-1 small';
 
-            thinkingBlock.appendChild(summary);
-            thinkingBlock.appendChild(content);
-
+            thinkingBlock.append(summary, content);
             bodyEl.insertBefore(thinkingBlock, bodyEl.firstChild);
-        }
-
-        /**
-         * Append text to the thinking block content
-         * @private
-         */
-        _appendToThinkingBlock(bodyEl, thoughtText) {
-            const contentDiv = bodyEl.querySelector('.thinking-block .thinking-content');
-            if (contentDiv) contentDiv.textContent += thoughtText;
-        }
-
-        /**
-         * Preserve thinking block while updating body content
-         * @private
-         */
-        _preserveThinkingBlockWhileUpdating(bodyEl, updateFn) {
-            const thinkingBlock = bodyEl.querySelector('.thinking-block');
-            updateFn();
-            if (thinkingBlock) {
-                bodyEl.insertBefore(thinkingBlock, bodyEl.firstChild);
-            }
         }
     }
 
-    /**
-     * InteractionHandler
-     * 
-     * Orchestrates the primary user flow: Submitting prompts and handling responses.
-     * 
-     * Core Duties:
-     * - Form Submission: Intercepts submit, validates input, calls `StreamHandler` or falls back to standard AJAX.
-     * - Completion Lifecycle: Handles the post-generation cleanup (saving to history, updating UI with costs).
-     */
     class InteractionHandler {
         constructor(app) {
             this.app = app;
-            this.isSubmitting = false; // RC-3: prevents double-submit from TinyMCE Enter key
+            this.isSubmitting = false;
+            this.currentContextFiles = [];
         }
 
         init() {
@@ -1985,8 +1374,9 @@
             e.preventDefault();
             if (this.isSubmitting) return;
 
-            const form = e.target;
+            const form = e.currentTarget;
             const prompt = document.getElementById('prompt');
+            if (!(form instanceof HTMLFormElement) || !(prompt instanceof HTMLTextAreaElement)) return;
 
             if (typeof tinymce !== 'undefined') tinymce.triggerSave();
 
@@ -1996,18 +1386,15 @@
                 return;
             }
 
-            // Capture context files
-            this.currentContextFiles = Array.from(document.querySelectorAll('.file-chip .file-name')).map(el => el.textContent);
-
+            this.currentContextFiles = Array.from(document.querySelectorAll('.file-chip .file-name')).map((el) => el.textContent || '');
             this.isSubmitting = true;
             this.app.ui.setLoading(true);
 
             if (document.getElementById('assistantMode')?.checked) {
                 const tabEl = document.getElementById('memory-tab');
-                if (tabEl)(bootstrap.Tab.getInstance(tabEl) || new bootstrap.Tab(tabEl)).show();
+                if (tabEl) (bootstrap.Tab.getInstance(tabEl) || new bootstrap.Tab(tabEl)).show();
             }
 
-            // Optimistic History
             this.app.history.addItem({
                 id: 'pending-' + Date.now(),
                 timestamp: new Date().toISOString(),
@@ -2016,7 +1403,6 @@
             }, '');
 
             const fd = new FormData(form);
-
             try {
                 if (document.getElementById('streamOutput')?.checked) {
                     await this.app.streamer.start(fd, this.currentContextFiles);
@@ -2024,7 +1410,7 @@
                     await this.handleStandard(fd);
                 }
             } catch (err) {
-                this.app.ui.showStatus(err.message || 'Request failed.');
+                this.app.ui.showStatus(err instanceof Error ? err.message : 'Request failed.', 'danger');
             } finally {
                 this.app.ui.setLoading(false);
                 this.isSubmitting = false;
@@ -2036,8 +1422,13 @@
             try {
                 const d = await this.app.sendAjax(APP_CONFIG.endpoints.generate, fd);
                 if (d.status === 'success') {
-                    document.getElementById('ai-response-body').innerHTML = d.result;
-                    document.getElementById('raw-response').value = d.raw_result;
+                    const body = document.getElementById('ai-response-body');
+                    const raw = document.getElementById('raw-response');
+                    if (body instanceof HTMLElement) {
+                        const doc = new DOMParser().parseFromString(d.result || '', 'text/html');
+                        body.replaceChildren(...Array.from(doc.body.childNodes));
+                    }
+                    if (raw instanceof HTMLTextAreaElement) raw.value = d.raw_result || '';
                     this.app.ui.setupCodeHighlighting();
                     this.app.ui.setupAutoScroll();
                     this.onInteractionComplete(d, d.raw_result, this.currentContextFiles);
@@ -2045,15 +1436,10 @@
                     this.app.ui.injectFlashError(d.message || 'Generation failed.');
                 }
             } catch (e) {
-                this.app.ui.injectFlashError(e.message || 'An error occurred during generation.');
+                this.app.ui.injectFlashError(e instanceof Error ? e.message : 'An error occurred during generation.');
             }
         }
 
-        /**
-         * Consolidated post-interaction logic for both stream and standard
-         * @param {Object} data - The final data object from server (parsed JSON)
-         * @param {string} rawOutput - The complete generated text (for history injection)
-         */
         onInteractionComplete(data, rawOutput, contextFiles = []) {
             if (data.cost) {
                 this.app.ui.showStatus(`KSH ${parseFloat(data.cost).toFixed(2)} deducted.`, 'success');
@@ -2069,14 +1455,12 @@
                     context_files: contextFiles
                 }, rawOutput);
             }
-
             if (data.used_interaction_ids) {
                 this.app.history.highlightContext(data.used_interaction_ids);
             }
         }
     }
 
-    // Initialize
     document.addEventListener('DOMContentLoaded', () => new OllamaApp().init());
 </script>
 <?= $this->endSection() ?>

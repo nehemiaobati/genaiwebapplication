@@ -8,171 +8,236 @@
  * @var string $canonicalUrl
  * @var string $robotsTag
  */
+$errors = session()->getFlashdata('errors') ?? [];
 ?>
 <?= $this->extend('layouts/default') ?>
 
-<?= $this->section('styles') ?>
-<style>
-    .content-block {
-        border: 1px solid var(--border-color);
-        border-radius: 0.5rem;
-        position: relative;
-        background-color: var(--bs-tertiary-bg);
-    }
-
-    .block-controls {
-        position: absolute;
-        top: 0.5rem;
-        right: 0.5rem;
-        display: flex;
-        gap: 0.25rem;
-    }
-</style>
-<?= $this->endSection() ?>
-
 <?= $this->section('content') ?>
-<div class="container my-5">
-    <div class="d-flex align-items-center mb-4">
-        <a href="<?= url_to('admin.blog.index') ?>" class="btn btn-outline-secondary me-3"><i class="bi bi-arrow-left"></i> Back</a>
-        <h1 class="fw-bold mb-0"><?= esc($formTitle) ?></h1>
-    </div>
+<section class="py-4">
+    <div class="container">
+        <div class="hstack gap-3 align-items-center mb-4">
+            <a href="<?= url_to('admin.blog.index') ?>" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Back
+            </a>
+            <h1 class="h4 fs-4 fw-bold mb-0"><?= esc($formTitle) ?></h1>
+        </div>
 
-    <div class="card blueprint-card">
-        <div class="card-body p-4 p-md-5">
-            <form action="<?= esc($formAction) ?>" method="post">
-                <?= csrf_field() ?>
-                <div class="row g-4">
-                    <div class="col-md-8">
-                        <div class="form-floating mb-3">
-                            <input type="text" class="form-control" id="title" name="title" placeholder="Post Title" value="<?= old('title', $post->title ?? '') ?>" required>
-                            <label for="title">Post Title</label>
-                        </div>
+        <div class="card bg-body-tertiary border shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <form id="blogPostForm" action="<?= esc($formAction, 'attr') ?>" method="post" novalidate>
+                    <?= csrf_field() ?>
+                    <div class="row g-4">
+                        <div class="col-md-8 vstack gap-3">
+                            <div class="form-floating">
+                                <input type="text" class="form-control focus-ring <?= isset($errors['title']) ? 'is-invalid' : '' ?>" id="title" name="title" placeholder="Post Title" value="<?= esc(old('title', $post->title ?? '') ?? '', 'attr') ?>" required>
+                                <label for="title">Post Title</label>
+                                <div class="invalid-feedback"><?= esc($errors['title'] ?? 'Please enter a post title.') ?></div>
+                            </div>
 
-                        <h5 class="fw-bold">Content Builder</h5>
-                        <div id="content-builder-area" class="d-flex flex-column gap-3 mb-3">
-                            <?php
-                            $contentBlocks = old('content_type') ? [] : (isset($post->body_content) ? $post->body_content : []);
-                            if (old('content_type')) {
-                                foreach (old('content_type') as $index => $type) {
-                                    $block = ['type' => $type];
-                                    if ($type === 'text' || $type === 'image') $block['content'] = old('content_text')[$index];
-                                    if ($type === 'code') {
-                                        $block['code'] = old('content_text')[$index];
-                                        $block['language'] = old('content_language')[$index];
+                            <h2 class="h6 fw-bold mb-0">Content Builder</h2>
+                            <div id="content-builder-area" class="vstack gap-3">
+                                <?php
+                                $contentBlocks = old('content_type') ? [] : (isset($post->body_content) ? $post->body_content : []);
+                                if (old('content_type')) {
+                                    foreach (old('content_type') as $index => $type) {
+                                        $block = ['type' => $type];
+                                        if ($type === 'text' || $type === 'image') {
+                                            $block['content'] = old('content_text')[$index];
+                                        }
+                                        if ($type === 'code') {
+                                            $block['code'] = old('content_text')[$index];
+                                            $block['language'] = old('content_language')[$index];
+                                        }
+                                        $contentBlocks[] = (object) $block;
                                     }
-                                    $contentBlocks[] = (object)$block;
                                 }
-                            }
-                            ?>
-                            <?php if (!empty($contentBlocks)): ?>
-                                <?php foreach ($contentBlocks as $index => $block): ?>
-                                    <?php if ($block->type === 'text'): ?>
-                                        <div class="content-block p-3 pt-5" id="block-<?= $index ?>">
-                                            <input type="hidden" id="content_type_<?= $index ?>" name="content_type[]" value="text">
-                                            <div class="block-controls"><button type="button" class="btn btn-sm btn-outline-danger remove-block"><i class="bi bi-trash"></i></button></div>
-                                            <textarea id="content_text_<?= $index ?>" name="content_text[]" class="form-control" rows="8" placeholder="Enter your text content (Markdown supported)"><?= esc($block->content ?? '') ?></textarea>
-                                            <input type="hidden" id="content_language_<?= $index ?>" name="content_language[]" value="">
+                                ?>
+                                <?php if (!empty($contentBlocks)): ?>
+                                    <?php foreach ($contentBlocks as $index => $block): ?>
+                                        <div class="content-block card bg-body border rounded-3 p-3 pt-5 position-relative" id="block-<?= esc((string) $index, 'attr') ?>">
+                                            <input type="hidden" id="content_type_<?= esc((string) $index, 'attr') ?>" name="content_type[]" value="<?= esc($block->type, 'attr') ?>">
+                                            <div class="position-absolute top-0 end-0 m-2">
+                                                <button type="button" class="btn btn-sm btn-outline-danger remove-block" aria-label="Remove block" data-bs-toggle="tooltip" data-bs-title="Remove block">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                            <?php if ($block->type === 'text'): ?>
+                                                <textarea id="content_text_<?= esc((string) $index, 'attr') ?>" name="content_text[]" class="form-control focus-ring" rows="8" placeholder="Enter your text content (Markdown supported)"><?= esc($block->content ?? '') ?></textarea>
+                                                <input type="hidden" id="content_language_<?= esc((string) $index, 'attr') ?>" name="content_language[]" value="">
+                                            <?php elseif ($block->type === 'image'): ?>
+                                                <input type="text" id="content_text_<?= esc((string) $index, 'attr') ?>" name="content_text[]" class="form-control focus-ring" placeholder="Enter Image URL" value="<?= esc($block->url ?? ($block->content ?? ''), 'attr') ?>">
+                                                <input type="hidden" id="content_language_<?= esc((string) $index, 'attr') ?>" name="content_language[]" value="">
+                                            <?php elseif ($block->type === 'code'): ?>
+                                                <textarea id="content_text_<?= esc((string) $index, 'attr') ?>" name="content_text[]" class="form-control focus-ring" rows="8" placeholder="Enter code snippet"><?= esc($block->code ?? '') ?></textarea>
+                                                <input type="text" id="content_language_<?= esc((string) $index, 'attr') ?>" name="content_language[]" class="form-control focus-ring mt-2" placeholder="Language (e.g., php, javascript)" value="<?= esc($block->language ?? '', 'attr') ?>">
+                                            <?php endif; ?>
                                         </div>
-                                    <?php elseif ($block->type === 'image'): ?>
-                                        <div class="content-block p-3 pt-5" id="block-<?= $index ?>">
-                                            <input type="hidden" id="content_type_<?= $index ?>" name="content_type[]" value="image">
-                                            <div class="block-controls"><button type="button" class="btn btn-sm btn-outline-danger remove-block"><i class="bi bi-trash"></i></button></div>
-                                            <input type="text" id="content_text_<?= $index ?>" name="content_text[]" class="form-control" placeholder="Enter Image URL" value="<?= esc($block->url ?? ($block->content ?? '')) ?>">
-                                            <input type="hidden" id="content_language_<?= $index ?>" name="content_language[]" value="">
-                                        </div>
-                                    <?php elseif ($block->type === 'code'): ?>
-                                        <div class="content-block p-3 pt-5" id="block-<?= $index ?>">
-                                            <input type="hidden" id="content_type_<?= $index ?>" name="content_type[]" value="code">
-                                            <div class="block-controls"><button type="button" class="btn btn-sm btn-outline-danger remove-block"><i class="bi bi-trash"></i></button></div>
-                                            <textarea id="content_text_<?= $index ?>" name="content_text[]" class="form-control" rows="8" placeholder="Enter code snippet"><?= esc($block->code ?? '') ?></textarea>
-                                            <input type="text" id="content_language_<?= $index ?>" name="content_language[]" class="form-control mt-2" placeholder="Language (e.g., php, javascript)" value="<?= esc($block->language ?? '') ?>">
-                                        </div>
-                                    <?php endif; ?>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="btn-group align-self-start" role="group">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="add-text-block">
+                                    <i class="bi bi-fonts me-1" aria-hidden="true"></i> Add Text
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="add-image-block">
+                                    <i class="bi bi-image me-1" aria-hidden="true"></i> Add Image
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="add-code-block">
+                                    <i class="bi bi-code-slash me-1" aria-hidden="true"></i> Add Code
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="btn-group" role="group">
-                            <button type="button" class="btn btn-outline-secondary" id="add-text-block"><i class="bi bi-fonts"></i> Add Text</button>
-                            <button type="button" class="btn btn-outline-secondary" id="add-image-block"><i class="bi bi-image"></i> Add Image</button>
-                            <button type="button" class="btn btn-outline-secondary" id="add-code-block"><i class="bi bi-code-slash"></i> Add Code</button>
+                        <div class="col-md-4 vstack gap-3">
+                            <div class="form-floating">
+                                <select class="form-select focus-ring" id="status" name="status">
+                                    <option value="published" <?= old('status', $post->status ?? 'published') === 'published' ? 'selected' : '' ?>>Published</option>
+                                    <option value="draft" <?= old('status', $post->status ?? '') === 'draft' ? 'selected' : '' ?>>Draft</option>
+                                </select>
+                                <label for="status">Status</label>
+                            </div>
+                            <div class="form-floating">
+                                <input type="datetime-local" class="form-control focus-ring" id="published_at" name="published_at" value="<?= esc(old('published_at', ($post->published_at ?? null) ? \CodeIgniter\I18n\Time::parse($post->published_at)->format('Y-m-d\TH:i') : date('Y-m-d\TH:i')), 'attr') ?>">
+                                <label for="published_at">Publish Date</label>
+                            </div>
+                            <div class="form-floating">
+                                <input type="text" class="form-control focus-ring" id="featured_image_url" name="featured_image_url" placeholder="Image URL" value="<?= esc(old('featured_image_url', ($post ? $post->featured_image_url : '')) ?? '', 'attr') ?>">
+                                <label for="featured_image_url">Featured Image URL</label>
+                            </div>
+                            <div class="form-floating">
+                                <input type="text" class="form-control focus-ring" id="category_name" name="category_name" placeholder="Category" value="<?= esc(old('category_name', $post->category_name ?? '') ?? '', 'attr') ?>">
+                                <label for="category_name">Category</label>
+                            </div>
+                            <div class="form-floating">
+                                <input type="text" class="form-control focus-ring" id="author_name" name="author_name" placeholder="Author Name" value="<?= esc(old('author_name', $post->author_name ?? '') ?? '', 'attr') ?>">
+                                <label for="author_name">Author Name</label>
+                            </div>
+                            <div>
+                                <label for="excerpt" class="form-label small fw-semibold">Excerpt (Short Summary)</label>
+                                <textarea class="form-control focus-ring" id="excerpt" name="excerpt" rows="4" placeholder="Short summary..."><?= esc(old('excerpt', $post->excerpt ?? '') ?? '') ?></textarea>
+                            </div>
+                            <div>
+                                <label for="meta_description" class="form-label small fw-semibold">Meta Description (for SEO)</label>
+                                <textarea class="form-control focus-ring" id="meta_description" name="meta_description" rows="4" placeholder="SEO Description..."><?= esc(old('meta_description', $post->meta_description ?? '') ?? '') ?></textarea>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="form-floating mb-3">
-                            <select class="form-select" id="status" name="status">
-                                <option value="published" <?= old('status', $post->status ?? 'published') === 'published' ? 'selected' : '' ?>>Published</option>
-                                <option value="draft" <?= old('status', $post->status ?? '') === 'draft' ? 'selected' : '' ?>>Draft</option>
-                            </select>
-                            <label for="status">Status</label>
-                        </div>
-                        <div class="form-floating mb-3">
-                            <input type="datetime-local" class="form-control" id="published_at" name="published_at" value="<?= old('published_at', ($post->published_at ?? null) ? \CodeIgniter\I18n\Time::parse($post->published_at)->format('Y-m-d\TH:i') : date('Y-m-d\TH:i')) ?>">
-                            <label for="published_at">Publish Date</label>
-                        </div>
-                        <div class="form-floating mb-3">
-                            <input type="text" class="form-control" id="featured_image_url" name="featured_image_url" placeholder="Image URL" value="<?= old('featured_image_url', ($post ? $post->featured_image_url : '')) ?>">
-                            <label for="featured_image_url">Featured Image URL</label>
-                        </div>
-                        <div class="form-floating mb-3">
-                            <input type="text" class="form-control" id="category_name" name="category_name" placeholder="Category" value="<?= old('category_name', $post->category_name ?? '') ?>">
-                            <label for="category_name">Category</label>
-                        </div>
-                        <div class="form-floating mb-3">
-                            <input type="text" class="form-control" id="author_name" name="author_name" placeholder="Author Name" value="<?= old('author_name', $post->author_name ?? '') ?>">
-                            <label for="author_name">Author Name</label>
-                        </div>
-                        <div class="form-floating mb-3">
-                            <textarea class="form-control" id="excerpt" name="excerpt" placeholder="Short summary..." style="height: 100px"><?= old('excerpt', $post->excerpt ?? '') ?></textarea>
-                            <label for="excerpt">Excerpt (Short Summary)</label>
-                        </div>
-                        <div class="form-floating">
-                            <textarea class="form-control" id="meta_description" name="meta_description" placeholder="SEO Description..." style="height: 100px"><?= old('meta_description', $post->meta_description ?? '') ?></textarea>
-                            <label for="meta_description">Meta Description (for SEO)</label>
-                        </div>
+
+                    <div class="hstack gap-2 justify-content-end mt-4">
+                        <a href="<?= url_to('admin.blog.index') ?>" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" id="postSubmit" class="btn btn-primary" data-loading-btn>Save Post</button>
                     </div>
-                </div>
-                <div class="d-grid mt-4">
-                    <button type="submit" id="postSubmit" class="btn btn-primary btn-lg">Save Post</button>
-                </div>
-            </form>
+                </form>
+            </div>
         </div>
     </div>
-</div>
+</section>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script>
+<script defer>
+    'use strict';
+
     document.addEventListener('DOMContentLoaded', () => {
         const builderArea = document.getElementById('content-builder-area');
-
+        const form = document.getElementById('blogPostForm');
         let blockCounter = <?= count($contentBlocks) ?>;
+
         const createBlock = (type) => {
+            if (!(builderArea instanceof HTMLElement)) return;
             const index = blockCounter++;
+
             const block = document.createElement('div');
-            block.className = 'content-block p-3 pt-5';
+            block.className = 'content-block card bg-body border rounded-3 p-3 pt-5 position-relative';
             block.id = `block-${index}`;
-            let innerHTML = `<input type="hidden" id="content_type_${index}" name="content_type[]" value="${type}"><div class="block-controls"><button type="button" class="btn btn-sm btn-outline-danger remove-block"><i class="bi bi-trash"></i></button></div>`;
+
+            const typeInput = document.createElement('input');
+            typeInput.type = 'hidden';
+            typeInput.id = `content_type_${index}`;
+            typeInput.name = 'content_type[]';
+            typeInput.value = type;
+
+            const controls = document.createElement('div');
+            controls.className = 'position-absolute top-0 end-0 m-2';
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'btn btn-sm btn-outline-danger remove-block';
+            removeBtn.setAttribute('aria-label', 'Remove block');
+            const trash = document.createElement('i');
+            trash.className = 'bi bi-trash';
+            trash.setAttribute('aria-hidden', 'true');
+            removeBtn.appendChild(trash);
+            controls.appendChild(removeBtn);
+
+            const children = [typeInput, controls];
+
             if (type === 'text') {
-                innerHTML += `<textarea id="content_text_${index}" name="content_text[]" class="form-control" rows="8" placeholder="Enter your text content (Markdown supported)"></textarea><input type="hidden" id="content_language_${index}" name="content_language[]" value="">`;
+                const ta = document.createElement('textarea');
+                ta.id = `content_text_${index}`;
+                ta.name = 'content_text[]';
+                ta.className = 'form-control focus-ring';
+                ta.rows = 8;
+                ta.placeholder = 'Enter your text content (Markdown supported)';
+                const lang = document.createElement('input');
+                lang.type = 'hidden';
+                lang.id = `content_language_${index}`;
+                lang.name = 'content_language[]';
+                lang.value = '';
+                children.push(ta, lang);
             } else if (type === 'image') {
-                innerHTML += `<input type="text" id="content_text_${index}" name="content_text[]" class="form-control" placeholder="Enter Image URL"><input type="hidden" id="content_language_${index}" name="content_language[]" value="">`;
+                const inp = document.createElement('input');
+                inp.type = 'text';
+                inp.id = `content_text_${index}`;
+                inp.name = 'content_text[]';
+                inp.className = 'form-control focus-ring';
+                inp.placeholder = 'Enter Image URL';
+                const lang = document.createElement('input');
+                lang.type = 'hidden';
+                lang.id = `content_language_${index}`;
+                lang.name = 'content_language[]';
+                lang.value = '';
+                children.push(inp, lang);
             } else if (type === 'code') {
-                innerHTML += `<textarea id="content_text_${index}" name="content_text[]" class="form-control" rows="8" placeholder="Enter code snippet"></textarea><input type="text" id="content_language_${index}" name="content_language[]" class="form-control mt-2" placeholder="Language (e.g., php, javascript)">`;
+                const ta = document.createElement('textarea');
+                ta.id = `content_text_${index}`;
+                ta.name = 'content_text[]';
+                ta.className = 'form-control focus-ring';
+                ta.rows = 8;
+                ta.placeholder = 'Enter code snippet';
+                const lang = document.createElement('input');
+                lang.type = 'text';
+                lang.id = `content_language_${index}`;
+                lang.name = 'content_language[]';
+                lang.className = 'form-control focus-ring mt-2';
+                lang.placeholder = 'Language (e.g., php, javascript)';
+                children.push(ta, lang);
             }
-            block.innerHTML = innerHTML;
+
+            block.replaceChildren(...children);
             builderArea.appendChild(block);
         };
 
-        document.getElementById('add-text-block').addEventListener('click', () => createBlock('text'));
-        document.getElementById('add-image-block').addEventListener('click', () => createBlock('image'));
-        document.getElementById('add-code-block').addEventListener('click', () => createBlock('code'));
+        document.getElementById('add-text-block')?.addEventListener('click', () => createBlock('text'));
+        document.getElementById('add-image-block')?.addEventListener('click', () => createBlock('image'));
+        document.getElementById('add-code-block')?.addEventListener('click', () => createBlock('code'));
 
-        builderArea.addEventListener('click', (e) => {
-            if (e.target.closest('.remove-block')) {
-                e.target.closest('.content-block').remove();
+        builderArea?.addEventListener('click', (e) => {
+            const btn = e.target instanceof Element ? e.target.closest('.remove-block') : null;
+            if (btn) {
+                btn.closest('.content-block')?.remove();
             }
         });
+
+        if (form instanceof HTMLFormElement) {
+            form.addEventListener('submit', (e) => {
+                if (!form.checkValidity()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            });
+        }
     });
 </script>
 <?= $this->endSection() ?>
