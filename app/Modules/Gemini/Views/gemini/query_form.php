@@ -33,25 +33,26 @@ $stream_output_enabled = $stream_output_enabled ?? false;
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<div class="d-flex vh-100 overflow-hidden bg-body">
+<div class="position-fixed top-0 bottom-0 start-0 end-0 d-flex overflow-hidden bg-body">
     <!-- Main Studio Column -->
     <div class="d-flex flex-column flex-grow-1 min-w-0 h-100">
         <!-- Studio Header -->
-        <header class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-body">
-            <div class="d-flex align-items-center gap-3 min-w-0">
-                <a href="<?= url_to('home') ?>" class="d-flex align-items-center gap-2 text-decoration-none text-body">
-                    <i class="bi bi-stars text-primary fs-4" aria-hidden="true"></i>
-                    <h1 class="h4 fs-4 fw-bold mb-0 text-truncate">AI Studio</h1>
+        <header class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom bg-body flex-shrink-0">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+                <a href="<?= url_to('home') ?>" class="d-flex align-items-center gap-2 text-decoration-none text-body min-w-0">
+                    <i class="bi bi-stars text-primary fs-4 flex-shrink-0" aria-hidden="true"></i>
+                    <h1 class="h5 fw-bold mb-0 text-truncate">AI Studio</h1>
                 </a>
-                <div id="background-job-container"></div>
+                <div id="background-job-container" class="flex-shrink-0"></div>
             </div>
 
-            <div class="hstack gap-2">
+            <div class="hstack gap-2 flex-shrink-0">
                 <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center" data-theme-toggle aria-pressed="false" aria-label="Toggle color theme" data-bs-toggle="tooltip" data-bs-title="Toggle color theme">
                     <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" id="sidebarToggleBtn" data-bs-toggle="collapse" data-bs-target="#geminiSidebar" aria-expanded="true" aria-controls="geminiSidebar">
-                    <i class="bi bi-layout-sidebar-reverse me-1" aria-hidden="true"></i> Settings
+                <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 text-nowrap d-lg-none" id="sidebarToggleBtn" data-bs-toggle="offcanvas" data-bs-target="#geminiSidebar" aria-controls="geminiSidebar" aria-label="Open settings">
+                    <i class="bi bi-layout-sidebar-reverse" aria-hidden="true"></i>
+                    <span class="d-none d-sm-inline">Settings</span>
                 </button>
             </div>
         </header>
@@ -122,19 +123,19 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                 <?= csrf_field() ?>
 
                 <!-- Segmented Mode Tabs -->
-                <ul class="nav nav-pills bg-body-tertiary p-1 rounded-pill d-inline-flex mb-2" id="generationTabs" role="tablist">
+                <ul class="nav nav-pills bg-body-tertiary p-1 rounded-pill d-inline-flex flex-nowrap overflow-auto mw-100 mb-2" id="generationTabs" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button type="button" class="nav-link active rounded-pill py-1 px-3" data-bs-toggle="tab" data-type="text" data-model="gemini-2.5-flash" role="tab">
+                        <button type="button" class="nav-link active rounded-pill py-1 px-3 text-nowrap" data-bs-toggle="tab" data-type="text" data-model="gemini-2.5-flash" role="tab">
                             <i class="bi bi-chat-text me-1" aria-hidden="true"></i> Text
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button type="button" disabled class="nav-link rounded-pill py-1 px-3 disabled opacity-50" data-bs-toggle="tab" data-type="image" role="tab" aria-disabled="true">
+                        <button type="button" disabled class="nav-link rounded-pill py-1 px-3 text-nowrap disabled opacity-50" data-bs-toggle="tab" data-type="image" role="tab" aria-disabled="true">
                             <i class="bi bi-image me-1" aria-hidden="true"></i> Image
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button type="button" disabled class="nav-link rounded-pill py-1 px-3 disabled opacity-50" data-bs-toggle="tab" data-type="video" role="tab" aria-disabled="true">
+                        <button type="button" disabled class="nav-link rounded-pill py-1 px-3 text-nowrap disabled opacity-50" data-bs-toggle="tab" data-type="video" role="tab" aria-disabled="true">
                             <i class="bi bi-camera-video me-1" aria-hidden="true"></i> Video
                         </button>
                     </li>
@@ -200,7 +201,7 @@ $stream_output_enabled = $stream_output_enabled ?? false;
     </div>
 
     <!-- Right Sidebar (Settings & History) -->
-    <aside class="collapse collapse-horizontal show col-12 col-lg-4 col-xl-3 border-start bg-body-tertiary p-3 d-flex flex-column h-100 overflow-hidden" id="geminiSidebar">
+    <aside class="offcanvas-lg offcanvas-end col-lg-4 col-xl-3 border-start bg-body-tertiary p-3 d-flex flex-column h-100 overflow-hidden flex-shrink-0" tabindex="-1" id="geminiSidebar" aria-label="Studio settings and history">
         <div class="d-flex align-items-center gap-2 mb-3">
             <ul class="nav nav-pills bg-body p-1 rounded-pill d-inline-flex nav-fill flex-grow-1 small" id="sidebarTabs" role="tablist">
                 <li class="nav-item" role="presentation">
@@ -214,7 +215,7 @@ $stream_output_enabled = $stream_output_enabled ?? false;
                     </button>
                 </li>
             </ul>
-            <button type="button" class="btn-close d-lg-none" data-bs-toggle="collapse" data-bs-target="#geminiSidebar" aria-label="Close sidebar"></button>
+            <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#geminiSidebar" aria-label="Close sidebar"></button>
         </div>
 
         <div class="tab-content flex-grow-1 overflow-auto">
@@ -801,9 +802,7 @@ $stream_output_enabled = $stream_output_enabled ?? false;
         }
 
         setupResponsiveSidebar() {
-            if (window.innerWidth < 992 && this.els.sidebar && this.els.sidebar.classList.contains('show')) {
-                this.els.sidebar.classList.remove('show');
-            }
+            // Responsive offcanvas-lg handles mobile/desktop layout natively
         }
 
         initTinyMCE() {

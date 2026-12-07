@@ -7,27 +7,28 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<div class="d-flex vh-100 overflow-hidden bg-body">
+<div class="position-fixed top-0 bottom-0 start-0 end-0 d-flex overflow-hidden bg-body">
     <!-- Main Studio Column -->
     <div class="d-flex flex-column flex-grow-1 min-w-0 h-100">
         <!-- Studio Header -->
-        <header class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-body">
-            <div class="d-flex align-items-center gap-3 min-w-0">
-                <a href="<?= url_to('home') ?>" class="d-flex align-items-center gap-2 text-decoration-none text-body">
-                    <i class="bi bi-diagram-3-fill text-primary fs-4" aria-hidden="true"></i>
-                    <h1 class="h4 fs-4 fw-bold mb-0 text-truncate">OpenRouter Studio</h1>
+        <header class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom bg-body flex-shrink-0">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+                <a href="<?= url_to('home') ?>" class="d-flex align-items-center gap-2 text-decoration-none text-body min-w-0">
+                    <i class="bi bi-diagram-3-fill text-primary fs-4 flex-shrink-0" aria-hidden="true"></i>
+                    <h1 class="h5 fw-bold mb-0 text-truncate">OpenRouter Studio</h1>
                 </a>
-                <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded-pill d-none d-md-inline-block">
+                <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded-pill d-none d-md-inline-block flex-shrink-0">
                     <?= esc($currentModel ?? 'Auto') ?>
                 </span>
             </div>
 
-            <div class="hstack gap-2">
+            <div class="hstack gap-2 flex-shrink-0">
                 <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center" data-theme-toggle aria-pressed="false" aria-label="Toggle color theme" data-bs-toggle="tooltip" data-bs-title="Toggle color theme">
                     <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" id="sidebarToggleBtn" data-bs-toggle="collapse" data-bs-target="#orSidebar" aria-expanded="true" aria-controls="orSidebar">
-                    <i class="bi bi-layout-sidebar-reverse me-1" aria-hidden="true"></i> Settings
+                <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 text-nowrap d-lg-none" id="sidebarToggleBtn" data-bs-toggle="offcanvas" data-bs-target="#orSidebar" aria-controls="orSidebar" aria-label="Open settings">
+                    <i class="bi bi-layout-sidebar-reverse" aria-hidden="true"></i>
+                    <span class="d-none d-sm-inline">Settings</span>
                 </button>
             </div>
         </header>
@@ -120,7 +121,7 @@
     </div>
 
     <!-- Right Sidebar (Settings & History) -->
-    <aside class="collapse collapse-horizontal show col-12 col-lg-4 col-xl-3 border-start bg-body-tertiary p-3 d-flex flex-column h-100 overflow-hidden" id="orSidebar">
+    <aside class="offcanvas-lg offcanvas-end col-lg-4 col-xl-3 border-start bg-body-tertiary p-3 d-flex flex-column h-100 overflow-hidden flex-shrink-0" tabindex="-1" id="orSidebar" aria-label="Studio settings and history">
         <div class="d-flex align-items-center gap-2 mb-3">
             <ul class="nav nav-pills bg-body p-1 rounded-pill d-inline-flex nav-fill flex-grow-1 small" id="sidebarTabs" role="tablist">
                 <li class="nav-item" role="presentation">
@@ -134,7 +135,7 @@
                     </button>
                 </li>
             </ul>
-            <button type="button" class="btn-close d-lg-none" data-bs-toggle="collapse" data-bs-target="#orSidebar" aria-label="Close sidebar"></button>
+            <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#orSidebar" aria-label="Close sidebar"></button>
         </div>
 
         <div class="tab-content flex-grow-1 overflow-auto">
@@ -638,9 +639,7 @@
         }
 
         setupResponsiveSidebar() {
-            if (window.innerWidth < 992 && this.els.sidebar && this.els.sidebar.classList.contains('show')) {
-                this.els.sidebar.classList.remove('show');
-            }
+            // Responsive offcanvas-lg handles mobile/desktop layout natively
         }
 
         initTinyMCE() {
