@@ -712,9 +712,8 @@ class OllamaService
      */
     public function clearUserMemory(int $userId): bool
     {
-        (new \App\Modules\Ollama\Models\OllamaInteractionModel())->where('user_id', $userId)->delete();
-        (new \App\Modules\Ollama\Models\OllamaEntityModel())->where('user_id', $userId)->delete();
-        return true;
+        $memoryService = service('ollamaMemory', $userId);
+        return $memoryService->clearAll();
     }
 
     /**

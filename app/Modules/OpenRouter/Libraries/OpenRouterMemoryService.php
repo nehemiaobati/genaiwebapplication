@@ -12,6 +12,8 @@ use App\Modules\OpenRouter\Config\OpenRouterAGI;
 use App\Modules\Gemini\Libraries\TokenService;
 use App\Modules\OpenRouter\Entities\OpenRouterAGIEntity;
 use CodeIgniter\I18n\Time;
+use RuntimeException;
+use Throwable;
 
 /**
  * OpenRouterMemoryService handles conversational context persistence with advanced recall.
@@ -50,60 +52,77 @@ class OpenRouterMemoryService
 
     /**
      * Calculates semantic proximity between two numerical vectors.
+     *
+     * @param array<int, float|int> $vecA
+     * @param array<int, float|int> $vecB
+     *
+     * @return float
      */
-    private function _cosineSimilarity(array $vecA, array $vecB): float
+    private function cosineSimilarity(array $vecA, array $vecB): float
     {
         $dotProduct = 0.0;
-        $magA = 0.0;
-        $magB = 0.0;
-        $count = count($vecA);
-        if ($count !== count($vecB) || $count === 0) return 0;
+        $magA       = 0.0;
+        $magB       = 0.0;
+        $count      = count($vecA);
+
+        if ($count !== count($vecB) || $count === 0) {
+            return 0.0;
+        }
 
         for ($i = 0; $i < $count; $i++) {
             $dotProduct += $vecA[$i] * $vecB[$i];
-            $magA += $vecA[$i] * $vecA[$i];
-            $magB += $vecB[$i] * $vecB[$i];
+            $magA       += $vecA[$i] * $vecA[$i];
+            $magB       += $vecB[$i] * $vecB[$i];
         }
 
         $magA = sqrt($magA);
         $magB = sqrt($magB);
 
-        return ($magA == 0 || $magB == 0) ? 0 : $dotProduct / ($magA * $magB);
+        return ($magA === 0.0 || $magB === 0.0) ? 0.0 : $dotProduct / ($magA * $magB);
     }
 
     /**
      * Extracts entities (keywords) from text.
+     *
+     * @param string $text
+     *
+     * @return array<int, string>
      */
-    private function _extractEntities(string $text): array
+    private function extractEntities(string $text): array
     {
         return $this->tokenService->processText($text);
     }
 
     /**
      * Updates entity records based on extracted keywords.
+     *
+     * @param array<int, string> $keywords
+     * @param string             $interactionId
+     *
+     * @return void
      */
-    private function _updateEntitiesFromInteraction(array $keywords, string $interactionId): void
+    private function updateEntitiesFromInteraction(array $keywords, string $interactionId): void
     {
         $isNovel = false;
         foreach ($keywords as $keyword) {
             $entityKey = strtolower($keyword);
-            $entity = $this->entityModel->findByUserAndKey($this->userId, $entityKey);
+            $entity    = $this->entityModel->findByUserAndKey($this->userId, $entityKey);
 
-            if (!$entity) {
+            if (! $entity) {
                 $isNovel = true;
-                $entity = new OpenRouterAGIEntity([
-                    'user_id'    => $this->userId,
-                    'entity_key' => $entityKey,
-                    'name'       => $keyword,
+                $entity  = new OpenRouterAGIEntity([
+                    'user_id'      => $this->userId,
+                    'entity_key'   => $entityKey,
+                    'name'         => $keyword,
                     'mentioned_in' => [],
                 ]);
             }
 
-            $entity->access_count   = ($entity->access_count ?? 0) + 1;
+            $entity->access_count    = ($entity->access_count ?? 0) + 1;
             $entity->relevance_score = ($entity->relevance_score ?? $this->config->initialScore) + $this->config->rewardScore;
 
             $mentioned = $entity->mentioned_in ?? [];
-            if (!in_array($interactionId, $mentioned)) {
+            if (! in_array($interactionId, $mentioned, true)) {
                 $mentioned[] = $interactionId;
             }
             $entity->mentioned_in = $mentioned;
@@ -113,6 +132,7 @@ class OpenRouterMemoryService
 
         if ($isNovel) {
             $this->interactionModel
+                ->where('user_id', $this->userId)
                 ->where('unique_id', $interactionId)
                 ->set('relevance_score', "relevance_score + {$this->config->noveltyBonus}", false)
                 ->update();
@@ -121,11 +141,13 @@ class OpenRouterMemoryService
         if (count($keywords) > 1) {
             foreach ($keywords as $k1) {
                 foreach ($keywords as $k2) {
-                    if ($k1 === $k2) continue;
+                    if ($k1 === $k2) {
+                        continue;
+                    }
 
                     $entity1 = $this->entityModel->findByUserAndKey($this->userId, strtolower($k1));
                     if ($entity1) {
-                        $relationships = $entity1->relationships ?? [];
+                        $relationships      = $entity1->relationships ?? [];
                         $relationships[$k2] = ($relationships[$k2] ?? 0) + $this->config->relationshipStrengthIncrement;
                         $entity1->relationships = $relationships;
                         $this->entityModel->save($entity1);
@@ -137,19 +159,29 @@ class OpenRouterMemoryService
 
     /**
      * Purges stale interactions.
+     *
+     * @return void
      */
-    private function _pruneMemory(): void
+    private function pruneMemory(): void
     {
         $count = $this->interactionModel->where('user_id', $this->userId)->countAllResults();
 
         if ($count > $this->config->pruningThreshold) {
             $toDelete = $count - $this->config->pruningThreshold;
-            $this->interactionModel
+            $staleIds = $this->interactionModel
+                ->select('id')
                 ->where('user_id', $this->userId)
                 ->orderBy('relevance_score', 'ASC')
                 ->orderBy('last_accessed', 'ASC')
                 ->limit($toDelete)
-                ->delete();
+                ->findColumn('id');
+
+            if (is_array($staleIds) && $staleIds !== []) {
+                $this->interactionModel
+                    ->where('user_id', $this->userId)
+                    ->whereIn('id', $staleIds)
+                    ->delete();
+            }
         }
     }
 
@@ -196,7 +228,7 @@ class OpenRouterMemoryService
             foreach ($interactions as $interaction) {
                 $emb = $interaction->embedding;
                 if (is_array($emb)) {
-                    $similarity = $this->_cosineSimilarity($inputVector, $emb);
+                    $similarity = $this->cosineSimilarity($inputVector, $emb);
                     $similarities[$interaction->unique_id] = $similarity;
                 }
             }
@@ -204,14 +236,17 @@ class OpenRouterMemoryService
             $semanticResults = array_slice($similarities, 0, $this->config->vectorSearchTopK, true);
         }
 
-        $inputEntities = $this->_extractEntities($userInput);
+        $inputEntities  = $this->extractEntities($userInput);
         $keywordResults = [];
-        if (!empty($inputEntities)) {
+        if (! empty($inputEntities)) {
             $entities = $this->entityModel->where('user_id', $this->userId)->whereIn('entity_key', $inputEntities)->findAll();
             foreach ($entities as $entity) {
-                foreach ($entity->mentioned_in as $interactionId) {
-                    if (!isset($keywordResults[$interactionId])) {
-                        $interaction = $this->interactionModel->where('unique_id', $interactionId)->first();
+                foreach ($entity->mentioned_in ?? [] as $interactionId) {
+                    if (! isset($keywordResults[$interactionId])) {
+                        $interaction = $this->interactionModel
+                            ->where('user_id', $this->userId)
+                            ->where('unique_id', $interactionId)
+                            ->first();
                         if ($interaction) {
                             $keywordResults[$interactionId] = $interaction->relevance_score;
                         }
@@ -239,6 +274,7 @@ class OpenRouterMemoryService
             $recentInteractions = $this->interactionModel
                 ->where('user_id', $this->userId)
                 ->orderBy('timestamp', 'DESC')
+                ->orderBy('id', 'DESC')
                 ->limit($this->config->forcedRecentInteractions)
                 ->findAll();
 
@@ -257,10 +293,17 @@ class OpenRouterMemoryService
         }
 
         foreach ($fusedScores as $id => $score) {
-            if (in_array($id, $usedInteractionIds)) continue;
+            if (in_array($id, $usedInteractionIds, true)) {
+                continue;
+            }
 
-            $memory = $this->interactionModel->where('unique_id', $id)->first();
-            if (!$memory) continue;
+            $memory = $this->interactionModel
+                ->where('user_id', $this->userId)
+                ->where('unique_id', $id)
+                ->first();
+            if (! $memory) {
+                continue;
+            }
 
             $memoryText = "[On {$memory->timestamp}] User: '{$memory->user_input_raw}'. You: '{$memory->ai_output}'.\n";
             $len = strlen($memoryText);
@@ -285,83 +328,98 @@ class OpenRouterMemoryService
      */
     public function updateMemory(string $userInput, string $aiOutput, array|string $aiOutputRaw, array $usedInteractionIds): string
     {
-        $this->interactionModel->db->transStart();
-
-        if (!empty($usedInteractionIds)) {
-            $this->interactionModel
-                ->where('user_id', $this->userId)
-                ->whereIn('unique_id', $usedInteractionIds)
-                ->set('relevance_score', "relevance_score + {$this->config->rewardScore}", false)
-                ->set('last_accessed', date('Y-m-d H:i:s'))
-                ->update();
+        $db = $this->interactionModel->db;
+        if (! $db->transBegin()) {
+            throw new RuntimeException('Failed to begin OpenRouter memory update transaction.');
         }
 
-        $recentEntities = [];
-        if (!empty($usedInteractionIds)) {
-            $usedInteractions = $this->interactionModel
-                ->where('user_id', $this->userId)
-                ->whereIn('unique_id', $usedInteractionIds)
-                ->findAll();
-            foreach ($usedInteractions as $interaction) {
-                if (is_array($interaction->keywords)) {
-                    $recentEntities = array_merge($recentEntities, $interaction->keywords);
+        try {
+            if (! empty($usedInteractionIds)) {
+                $this->interactionModel
+                    ->where('user_id', $this->userId)
+                    ->whereIn('unique_id', $usedInteractionIds)
+                    ->set('relevance_score', "relevance_score + {$this->config->rewardScore}", false)
+                    ->set('last_accessed', date('Y-m-d H:i:s'))
+                    ->update();
+            }
+
+            $recentEntities = [];
+            if (! empty($usedInteractionIds)) {
+                $usedInteractions = $this->interactionModel
+                    ->where('user_id', $this->userId)
+                    ->whereIn('unique_id', $usedInteractionIds)
+                    ->findAll();
+                foreach ($usedInteractions as $interaction) {
+                    if (is_array($interaction->keywords)) {
+                        $recentEntities = array_merge($recentEntities, $interaction->keywords);
+                    }
                 }
             }
-        }
-        $recentEntities = array_unique($recentEntities);
+            $recentEntities = array_unique($recentEntities);
 
-        $relatedInteractionIds = [];
-        if (!empty($recentEntities)) {
-            $relatedInteractions = $this->interactionModel
-                ->where('user_id', $this->userId)
-                ->whereIn('JSON_EXTRACT(keywords, "$[*]")', $recentEntities)
-                ->findColumn('unique_id');
-            if ($relatedInteractions) {
-                $relatedInteractionIds = $relatedInteractions;
+            $relatedInteractionIds = [];
+            if (! empty($recentEntities)) {
+                $userInteractions = $this->interactionModel
+                    ->select('unique_id, keywords')
+                    ->where('user_id', $this->userId)
+                    ->findAll();
+                foreach ($userInteractions as $candidate) {
+                    if (is_array($candidate->keywords) && ! empty(array_intersect($candidate->keywords, $recentEntities))) {
+                        $relatedInteractionIds[] = $candidate->unique_id;
+                    }
+                }
             }
+
+            if (! empty($relatedInteractionIds)) {
+                $modifiedDecay = $this->config->decayScore * $this->config->recentTopicDecayModifier;
+                $this->interactionModel
+                    ->where('user_id', $this->userId)
+                    ->whereIn('unique_id', $relatedInteractionIds)
+                    ->set('relevance_score', "relevance_score - {$modifiedDecay}", false)
+                    ->update();
+            }
+
+            $builder = $this->interactionModel->where('user_id', $this->userId);
+            if (! empty($relatedInteractionIds)) {
+                $builder->whereNotIn('unique_id', $relatedInteractionIds);
+            }
+            $builder->set('relevance_score', "relevance_score - {$this->config->decayScore}", false)->update();
+
+            $newId     = 'or_' . uniqid('', true);
+            $keywords  = $this->extractEntities($userInput);
+            $fullText  = "User: {$userInput} | AI: {$aiOutput}";
+            $embedding = $this->embeddingService->getEmbedding($fullText);
+
+            $newInteraction = new OpenRouterInteraction([
+                'user_id'          => $this->userId,
+                'unique_id'        => $newId,
+                'timestamp'        => date('Y-m-d H:i:s'),
+                'user_input_raw'   => $userInput,
+                'ai_output'        => $aiOutput,
+                'ai_output_raw'    => $aiOutputRaw,
+                'relevance_score'  => $this->config->initialScore,
+                'last_accessed'    => date('Y-m-d H:i:s'),
+                'context_used_ids' => $usedInteractionIds,
+                'embedding'        => $embedding,
+                'keywords'         => $keywords,
+            ]);
+            $this->interactionModel->insert($newInteraction);
+
+            $this->updateEntitiesFromInteraction($keywords, $newId);
+            $this->pruneMemory();
+
+            if (! $db->transCommit()) {
+                throw new RuntimeException('Failed to commit OpenRouter memory update transaction.');
+            }
+
+            return $newId;
+        } catch (Throwable $e) {
+            if ($db->transDepth > 0) {
+                $db->transRollback();
+            }
+            log_message('critical', '[OpenRouterMemoryService] Transaction failed in updateMemory: ' . $e->getMessage());
+            throw $e;
         }
-
-        if (!empty($relatedInteractionIds)) {
-            $modifiedDecay = $this->config->decayScore * $this->config->recentTopicDecayModifier;
-            $this->interactionModel
-                ->where('user_id', $this->userId)
-                ->whereIn('unique_id', $relatedInteractionIds)
-                ->set('relevance_score', "relevance_score - {$modifiedDecay}", false)
-                ->update();
-        }
-
-        $builder = $this->interactionModel->where('user_id', $this->userId);
-        if (!empty($relatedInteractionIds)) {
-            $builder->whereNotIn('unique_id', $relatedInteractionIds);
-        }
-        $builder->set('relevance_score', "relevance_score - {$this->config->decayScore}", false)->update();
-
-        $newId = 'or_' . uniqid('', true);
-        $keywords = $this->_extractEntities($userInput);
-        $fullText = "User: {$userInput} | AI: {$aiOutput}";
-        $embedding = $this->embeddingService->getEmbedding($fullText);
-
-        $newInteraction = new OpenRouterInteraction([
-            'user_id'          => $this->userId,
-            'unique_id'        => $newId,
-            'timestamp'        => date('Y-m-d H:i:s'),
-            'user_input_raw'   => $userInput,
-            'ai_output'        => $aiOutput,
-            'ai_output_raw'    => $aiOutputRaw,
-            'relevance_score'  => $this->config->initialScore,
-            'last_accessed'    => date('Y-m-d H:i:s'),
-            'context_used_ids' => $usedInteractionIds,
-            'embedding'        => $embedding,
-            'keywords'         => $keywords
-        ]);
-        $this->interactionModel->insert($newInteraction);
-
-        $this->_updateEntitiesFromInteraction($keywords, $newId);
-        $this->_pruneMemory();
-
-        $this->interactionModel->db->transComplete();
-
-        return $newId;
     }
 
     /**
@@ -401,22 +459,42 @@ class OpenRouterMemoryService
      */
     public function deleteInteraction(int $userId, string $uniqueId): bool
     {
-        return (bool) $this->interactionModel
+        $this->interactionModel
             ->where('user_id', $userId)
             ->where('unique_id', $uniqueId)
             ->delete();
+
+        return $this->interactionModel->db->affectedRows() > 0;
     }
 
     /**
      * Clears all interactions.
+     *
+     * @throws Throwable On database failure.
      */
     public function clearAll(int $userId): bool
     {
-        $this->interactionModel->db->transStart();
-        $this->interactionModel->where('user_id', $userId)->delete();
-        $this->entityModel->where('user_id', $userId)->delete();
-        $this->interactionModel->db->transComplete();
-        return $this->interactionModel->db->transStatus();
+        $db = $this->interactionModel->db;
+        if (! $db->transBegin()) {
+            throw new RuntimeException('Failed to begin OpenRouter clearAll transaction.');
+        }
+
+        try {
+            $this->interactionModel->where('user_id', $userId)->delete();
+            $this->entityModel->where('user_id', $userId)->delete();
+
+            if (! $db->transCommit()) {
+                throw new RuntimeException('Failed to commit OpenRouter clearAll transaction.');
+            }
+
+            return true;
+        } catch (Throwable $e) {
+            if ($db->transDepth > 0) {
+                $db->transRollback();
+            }
+            log_message('critical', '[OpenRouterMemoryService] Transaction failed in clearAll: ' . $e->getMessage());
+            throw $e;
+        }
     }
 
     /**

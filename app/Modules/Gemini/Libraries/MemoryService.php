@@ -11,7 +11,10 @@ use App\Modules\Gemini\Entities\AGIEntity;
 use App\Modules\Gemini\Config\AGI;
 use App\Modules\Gemini\Libraries\TokenService;
 use App\Modules\Gemini\Libraries\EmbeddingService;
+use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\I18n\Time;
+use RuntimeException;
+use Throwable;
 
 /**
  * Manages conversational state and long-term history recall.
@@ -45,14 +48,14 @@ class MemoryService
         private ?EmbeddingService $embeddingService = null,
         private ?TokenService $tokenService = null,
         private ?AGI $config = null,
-        private ?\CodeIgniter\Database\BaseConnection $db = null
+        private ?BaseConnection $db = null
     ) {
         $this->interactionModel = $interactionModel ?? model(InteractionModel::class);
         $this->entityModel      = $entityModel ?? model(EntityModel::class);
         $this->embeddingService = $embeddingService ?? service('embedding');
         $this->tokenService     = $tokenService ?? service('tokenService');
         $this->config           = $config ?? config(AGI::class);
-        $this->db               = $db ?? \Config\Database::connect();
+        $this->db               = $db ?? $this->interactionModel->db;
     }
 
     // --- Helper Methods ---
@@ -60,37 +63,42 @@ class MemoryService
     /**
      * Calculates semantic proximity between two numerical vectors.
      *
-     * @param array $vecA First coordinate vector.
-     * @param array $vecB Second coordinate vector.
+     * @param array<int, float|int> $vecA First coordinate vector.
+     * @param array<int, float|int> $vecB Second coordinate vector.
+     *
      * @return float Normalised similarity metric (-1.0 to 1.0).
      */
-    private function _cosineSimilarity(array $vecA, array $vecB): float
+    private function cosineSimilarity(array $vecA, array $vecB): float
     {
         $dotProduct = 0.0;
-        $magA = 0.0;
-        $magB = 0.0;
-        $count = count($vecA);
-        if ($count !== count($vecB) || $count === 0) return 0;
+        $magA       = 0.0;
+        $magB       = 0.0;
+        $count      = count($vecA);
+
+        if ($count !== count($vecB) || $count === 0) {
+            return 0.0;
+        }
 
         for ($i = 0; $i < $count; $i++) {
             $dotProduct += $vecA[$i] * $vecB[$i];
-            $magA += $vecA[$i] * $vecA[$i];
-            $magB += $vecB[$i] * $vecB[$i];
+            $magA       += $vecA[$i] * $vecA[$i];
+            $magB       += $vecB[$i] * $vecB[$i];
         }
 
         $magA = sqrt($magA);
         $magB = sqrt($magB);
 
-        return ($magA == 0 || $magB == 0) ? 0 : $dotProduct / ($magA * $magB);
+        return ($magA === 0.0 || $magB === 0.0) ? 0.0 : $dotProduct / ($magA * $magB);
     }
 
     /**
      * Extracts entities (keywords) from the text using the TokenService.
      *
      * @param string $text The text to analyze.
-     * @return array An array of extracted entities.
+     *
+     * @return array<int, string> An array of extracted entities.
      */
-    private function _extractEntities(string $text): array
+    private function extractEntities(string $text): array
     {
         return $this->tokenService->processText($text);
     }
@@ -98,11 +106,12 @@ class MemoryService
     /**
      * Updates entity records based on extracted keywords.
      *
-     * @param array $keywords Extracted keywords from the interaction.
-     * @param string $interactionId The ID of the current interaction.
+     * @param array<int, string> $keywords      Extracted keywords from the interaction.
+     * @param string             $interactionId The ID of the current interaction.
+     *
      * @return void
      */
-    private function _updateEntitiesFromInteraction(array $keywords, string $interactionId): void
+    private function updateEntitiesFromInteraction(array $keywords, string $interactionId): void
     {
         $isNovel = false;
         foreach ($keywords as $keyword) {
@@ -110,21 +119,21 @@ class MemoryService
             /** @var AGIEntity|null $entity */
             $entity = $this->entityModel->findByUserAndKey($this->userId, $entityKey);
 
-            if (!$entity) {
+            if (! $entity) {
                 $isNovel = true;
-                $entity = new AGIEntity([
-                    'user_id' => $this->userId,
-                    'entity_key' => $entityKey,
-                    'name' => $keyword,
+                $entity  = new AGIEntity([
+                    'user_id'       => $this->userId,
+                    'entity_key'    => $entityKey,
+                    'name'          => $keyword,
                     'relationships' => [],
                 ]);
             }
 
-            $entity->access_count = ($entity->access_count ?? 0) + 1;
+            $entity->access_count    = ($entity->access_count ?? 0) + 1;
             $entity->relevance_score = ($entity->relevance_score ?? $this->config->initialScore) + $this->config->rewardScore;
 
             $mentioned = $entity->mentioned_in ?? [];
-            if (!in_array($interactionId, $mentioned)) {
+            if (! in_array($interactionId, $mentioned, true)) {
                 $mentioned[] = $interactionId;
             }
             $entity->mentioned_in = $mentioned;
@@ -134,6 +143,7 @@ class MemoryService
 
         if ($isNovel) {
             $this->interactionModel
+                ->where('user_id', $this->userId)
                 ->where('unique_id', $interactionId)
                 ->set('relevance_score', "relevance_score + {$this->config->noveltyBonus}", false)
                 ->update();
@@ -142,11 +152,13 @@ class MemoryService
         if (count($keywords) > 1) {
             foreach ($keywords as $k1) {
                 foreach ($keywords as $k2) {
-                    if ($k1 === $k2) continue;
+                    if ($k1 === $k2) {
+                        continue;
+                    }
 
                     $entity1 = $this->entityModel->findByUserAndKey($this->userId, strtolower($k1));
                     if ($entity1) {
-                        $relationships = $entity1->relationships ?? [];
+                        $relationships      = $entity1->relationships ?? [];
                         $relationships[$k2] = ($relationships[$k2] ?? 0) + $this->config->relationshipStrengthIncrement;
                         $entity1->relationships = $relationships;
                         $this->entityModel->save($entity1);
@@ -158,19 +170,29 @@ class MemoryService
 
     /**
      * Purges stale interactions to optimize storage utilization.
+     *
+     * @return void
      */
-    private function _pruneMemory(): void
+    private function pruneMemory(): void
     {
         $count = $this->interactionModel->where('user_id', $this->userId)->countAllResults();
 
         if ($count > $this->config->pruningThreshold) {
-            $toDelete = $count - $this->config->pruningThreshold;
-            $this->interactionModel
+            $toDelete    = $count - $this->config->pruningThreshold;
+            $staleIds    = $this->interactionModel
+                ->select('id')
                 ->where('user_id', $this->userId)
                 ->orderBy('relevance_score', 'ASC')
                 ->orderBy('last_accessed', 'ASC')
                 ->limit($toDelete)
-                ->delete();
+                ->findColumn('id');
+
+            if (is_array($staleIds) && $staleIds !== []) {
+                $this->interactionModel
+                    ->where('user_id', $this->userId)
+                    ->whereIn('id', $staleIds)
+                    ->delete();
+            }
         }
     }
 
@@ -233,7 +255,7 @@ class MemoryService
             foreach ($interactions as $interaction) {
                 $emb = $interaction->embedding;
                 if (is_array($emb)) {
-                    $similarity = $this->_cosineSimilarity($inputVector, $emb);
+                    $similarity = $this->cosineSimilarity($inputVector, $emb);
                     $similarities[$interaction->unique_id] = $similarity;
                 }
             }
@@ -242,15 +264,18 @@ class MemoryService
         }
 
         // Keyword Search (Lexical)
-        $inputEntities = $this->_extractEntities($userInput);
+        $inputEntities  = $this->extractEntities($userInput);
         $keywordResults = [];
-        if (!empty($inputEntities)) {
+        if (! empty($inputEntities)) {
             $entities = $this->entityModel->where('user_id', $this->userId)->whereIn('entity_key', $inputEntities)->findAll();
             foreach ($entities as $entity) {
                 $mentionedIn = $entity->mentioned_in ?? [];
                 foreach ($mentionedIn as $interactionId) {
-                    if (!isset($keywordResults[$interactionId])) {
-                        $interaction = $this->interactionModel->where('unique_id', $interactionId)->first();
+                    if (! isset($keywordResults[$interactionId])) {
+                        $interaction = $this->interactionModel
+                            ->where('user_id', $this->userId)
+                            ->where('unique_id', $interactionId)
+                            ->first();
                         if ($interaction) {
                             $keywordResults[$interactionId] = $interaction->relevance_score;
                         }
@@ -336,110 +361,134 @@ class MemoryService
      */
     public function updateMemory(string $userInput, string $aiOutput, array|string $aiOutputRaw, array $usedInteractionIds): string
     {
-        $this->interactionModel->db->transStart();
-
-        // 1. Reward used interactions
-        if (!empty($usedInteractionIds)) {
-            $this->interactionModel
-                ->where('user_id', $this->userId)
-                ->whereIn('unique_id', $usedInteractionIds)
-                ->set('relevance_score', "relevance_score + {$this->config->rewardScore}", false)
-                ->set('last_accessed', date('Y-m-d H:i:s'))
-                ->update();
+        if (! $this->db->transBegin()) {
+            throw new RuntimeException('Failed to begin memory update transaction.');
         }
 
-        // Implement recentTopicDecayModifier
-        $recentEntities = [];
-        if (!empty($usedInteractionIds)) {
-            $usedInteractions = $this->interactionModel
-                ->where('user_id', $this->userId)
-                ->whereIn('unique_id', $usedInteractionIds)
-                ->findAll();
-            foreach ($usedInteractions as $interaction) {
-                if (is_array($interaction->keywords)) {
-                    $recentEntities = array_merge($recentEntities, $interaction->keywords);
+        try {
+            // 1. Reward used interactions
+            if (! empty($usedInteractionIds)) {
+                $this->interactionModel
+                    ->where('user_id', $this->userId)
+                    ->whereIn('unique_id', $usedInteractionIds)
+                    ->set('relevance_score', "relevance_score + {$this->config->rewardScore}", false)
+                    ->set('last_accessed', date('Y-m-d H:i:s'))
+                    ->update();
+            }
+
+            // Implement recentTopicDecayModifier
+            $recentEntities = [];
+            if (! empty($usedInteractionIds)) {
+                $usedInteractions = $this->interactionModel
+                    ->where('user_id', $this->userId)
+                    ->whereIn('unique_id', $usedInteractionIds)
+                    ->findAll();
+                foreach ($usedInteractions as $interaction) {
+                    if (is_array($interaction->keywords)) {
+                        $recentEntities = array_merge($recentEntities, $interaction->keywords);
+                    }
                 }
             }
-        }
-        $recentEntities = array_unique($recentEntities);
+            $recentEntities = array_unique($recentEntities);
 
-        // Find all interactions related to the recent topic
-        $relatedInteractionIds = [];
-        if (!empty($recentEntities)) {
-            $relatedInteractions = $this->interactionModel
-                ->where('user_id', $this->userId)
-                ->whereIn('JSON_EXTRACT(keywords, "$[*]")', $recentEntities)
-                ->findColumn('unique_id');
-            if ($relatedInteractions) {
-                $relatedInteractionIds = $relatedInteractions;
+            // Find all interactions related to the recent topic (dialect-agnostic, deterministic)
+            $relatedInteractionIds = [];
+            if (! empty($recentEntities)) {
+                $userInteractions = $this->interactionModel
+                    ->select('unique_id, keywords')
+                    ->where('user_id', $this->userId)
+                    ->findAll();
+                foreach ($userInteractions as $candidate) {
+                    if (is_array($candidate->keywords) && ! empty(array_intersect($candidate->keywords, $recentEntities))) {
+                        $relatedInteractionIds[] = $candidate->unique_id;
+                    }
+                }
             }
+
+            // Apply modified decay to related interactions
+            if (! empty($relatedInteractionIds)) {
+                $modifiedDecay = $this->config->decayScore * $this->config->recentTopicDecayModifier;
+                $this->interactionModel
+                    ->where('user_id', $this->userId)
+                    ->whereIn('unique_id', $relatedInteractionIds)
+                    ->set('relevance_score', "relevance_score - {$modifiedDecay}", false)
+                    ->update();
+            }
+
+            // Apply normal decay to unrelated interactions
+            $builder = $this->interactionModel->where('user_id', $this->userId);
+            if (! empty($relatedInteractionIds)) {
+                $builder->whereNotIn('unique_id', $relatedInteractionIds);
+            }
+            $builder->set('relevance_score', "relevance_score - {$this->config->decayScore}", false)->update();
+
+            // 3. Create new interaction
+            $newId     = 'int_' . uniqid('', true);
+            $keywords  = $this->extractEntities($userInput);
+            $fullText  = "User: {$userInput} | AI: {$aiOutput}";
+            $embedding = $this->embeddingService->getEmbedding($fullText);
+
+            $newInteraction = new Interaction([
+                'user_id'          => $this->userId,
+                'unique_id'        => $newId,
+                'timestamp'        => date('Y-m-d H:i:s'),
+                'user_input_raw'   => $userInput,
+                'ai_output'        => $aiOutput,
+                'ai_output_raw'    => $aiOutputRaw,
+                'relevance_score'  => $this->config->initialScore,
+                'last_accessed'    => date('Y-m-d H:i:s'),
+                'context_used_ids' => $usedInteractionIds,
+                'embedding'        => $embedding,
+                'keywords'         => $keywords,
+            ]);
+            $this->interactionModel->insert($newInteraction);
+
+            $this->updateEntitiesFromInteraction($keywords, $newId);
+            $this->pruneMemory();
+
+            if (! $this->db->transCommit()) {
+                throw new RuntimeException('Failed to commit memory update transaction.');
+            }
+
+            return $newId;
+        } catch (Throwable $e) {
+            if ($this->db->transDepth > 0) {
+                $this->db->transRollback();
+            }
+            log_message('critical', '[MemoryService] Transaction failed in updateMemory: ' . $e->getMessage());
+            throw $e;
         }
-
-        // Apply modified decay to related interactions
-        if (!empty($relatedInteractionIds)) {
-            $modifiedDecay = $this->config->decayScore * $this->config->recentTopicDecayModifier;
-            $this->interactionModel
-                ->where('user_id', $this->userId)
-                ->whereIn('unique_id', $relatedInteractionIds)
-                ->set('relevance_score', "relevance_score - {$modifiedDecay}", false)
-                ->update();
-        }
-
-        // Apply normal decay to unrelated interactions
-        $builder = $this->interactionModel->where('user_id', $this->userId);
-        if (!empty($relatedInteractionIds)) {
-            $builder->whereNotIn('unique_id', $relatedInteractionIds);
-        }
-        $builder->set('relevance_score', "relevance_score - {$this->config->decayScore}", false)->update();
-
-        // 3. Create new interaction
-        $newId = 'int_' . uniqid('', true);
-        $keywords = $this->_extractEntities($userInput);
-        $fullText = "User: {$userInput} | AI: {$aiOutput}";
-        $embedding = $this->embeddingService->getEmbedding($fullText);
-
-        $newInteraction = new Interaction([
-            'user_id' => $this->userId,
-            'unique_id' => $newId,
-            'timestamp' => date('Y-m-d H:i:s'),
-            'user_input_raw' => $userInput,
-            'ai_output' => $aiOutput,
-            'ai_output_raw' => $aiOutputRaw,
-            'relevance_score' => $this->config->initialScore,
-            'last_accessed' => date('Y-m-d H:i:s'),
-            'context_used_ids' => $usedInteractionIds,
-            'embedding' => $embedding,
-            'keywords' => $keywords
-        ]);
-        $this->interactionModel->insert($newInteraction);
-
-        $this->_updateEntitiesFromInteraction($keywords, $newId);
-        $this->_pruneMemory();
-
-        $this->interactionModel->db->transComplete();
-
-        if ($this->interactionModel->db->transStatus() === false) {
-            throw new \RuntimeException('Failed to update memory due to transaction error.');
-        }
-
-        return $newId;
     }
 
     /**
      * Clears all memory (interactions and entities) for the user.
      *
      * @return bool True on success, false on failure.
+     *
+     * @throws Throwable On database failure.
      */
     public function clearAll(): bool
     {
-        $this->db->transStart();
+        if (! $this->db->transBegin()) {
+            throw new RuntimeException('Failed to begin clearAll transaction.');
+        }
 
-        $this->interactionModel->where('user_id', $this->userId)->delete();
-        $this->entityModel->where('user_id', $this->userId)->delete();
+        try {
+            $this->interactionModel->where('user_id', $this->userId)->delete();
+            $this->entityModel->where('user_id', $this->userId)->delete();
 
-        $this->db->transComplete();
+            if (! $this->db->transCommit()) {
+                throw new RuntimeException('Failed to commit clearAll transaction.');
+            }
 
-        return $this->db->transStatus();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->db->transDepth > 0) {
+                $this->db->transRollback();
+            }
+            log_message('critical', '[MemoryService] Transaction failed in clearAll: ' . $e->getMessage());
+            throw $e;
+        }
     }
 
     /**
@@ -542,15 +591,29 @@ XML;
      */
     public function deleteInteraction(int $userId, string $uniqueId): bool
     {
-        $this->interactionModel->db->transStart();
+        if (! $this->db->transBegin()) {
+            throw new RuntimeException('Failed to begin deleteInteraction transaction.');
+        }
 
-        // Verify ownership and delete
-        $result = (bool) $this->interactionModel
-            ->where('user_id', $userId)
-            ->where('unique_id', $uniqueId)
-            ->delete();
+        try {
+            $this->interactionModel
+                ->where('user_id', $userId)
+                ->where('unique_id', $uniqueId)
+                ->delete();
 
-        $this->interactionModel->db->transComplete();
-        return $this->interactionModel->db->transStatus() !== false && $result;
+            $deleted = $this->db->affectedRows() > 0;
+
+            if (! $this->db->transCommit()) {
+                throw new RuntimeException('Failed to commit deleteInteraction transaction.');
+            }
+
+            return $deleted;
+        } catch (Throwable $e) {
+            if ($this->db->transDepth > 0) {
+                $this->db->transRollback();
+            }
+            log_message('critical', '[MemoryService] Transaction failed in deleteInteraction: ' . $e->getMessage());
+            throw $e;
+        }
     }
 }

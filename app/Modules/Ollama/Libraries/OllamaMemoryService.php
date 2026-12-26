@@ -11,6 +11,8 @@ use App\Modules\Ollama\Models\OllamaInteractionModel;
 use App\Modules\Ollama\Models\OllamaEntityModel;
 use App\Modules\Ollama\Libraries\OllamaEmbeddingService;
 use App\Modules\Ollama\Libraries\OllamaTokenService;
+use RuntimeException;
+use Throwable;
 
 /**
  * Ollama Memory Service
@@ -64,8 +66,8 @@ class OllamaMemoryService
 
     public function processChat(string $prompt, ?string $model = null, array $images = []): array
     {
-        $contextData = $this->_getRelevantContext($prompt);
-        $systemPrompt = $this->_constructSystemPrompt($contextData['context']);
+        $contextData = $this->getRelevantContext($prompt);
+        $systemPrompt = $this->constructSystemPrompt($contextData['context']);
 
         $userMessage = ['role' => 'user', 'content' => $prompt];
         if (!empty($images)) {
@@ -97,7 +99,7 @@ class OllamaMemoryService
         $thoughts   = $result['data']['thoughts'] ?? '';
         $usedModel  = $result['data']['model'] ?? $result['model'] ?? $model ?? 'unknown';
 
-        $savedData = $this->_saveInteraction($prompt, $aiResponse, $usedModel, $contextData['used_interaction_ids']);
+        $savedData = $this->saveInteraction($prompt, $aiResponse, $usedModel, $contextData['used_interaction_ids']);
 
         // Return in legacy format for backward compatibility with controller
         return [
@@ -117,8 +119,8 @@ class OllamaMemoryService
      */
     public function buildContextualMessages(string $prompt): array
     {
-        $contextData = $this->_getRelevantContext($prompt);
-        $systemPrompt = $this->_constructSystemPrompt($contextData['context']);
+        $contextData = $this->getRelevantContext($prompt);
+        $systemPrompt = $this->constructSystemPrompt($contextData['context']);
 
         return [
             'messages' => [
@@ -134,10 +136,10 @@ class OllamaMemoryService
      */
     public function saveStreamInteraction(string $prompt, string $response, string $model, array $usedIds): array
     {
-        return $this->_saveInteraction($prompt, $response, $model, $usedIds);
+        return $this->saveInteraction($prompt, $response, $model, $usedIds);
     }
 
-    private function _getRelevantContext(string $userInput): array
+    private function getRelevantContext(string $userInput): array
     {
         $semanticResults = [];
         $embedResponse = $this->embeddingService->getEmbedding($userInput);
@@ -152,7 +154,7 @@ class OllamaMemoryService
 
             foreach ($candidates as $c) {
                 if (empty($c->embedding)) continue;
-                $similarity = $this->_cosineSimilarity($inputVector, $c->embedding);
+                $similarity = $this->cosineSimilarity($inputVector, $c->embedding);
                 $semanticResults[$c->id] = $similarity;
             }
             arsort($semanticResults);
@@ -208,6 +210,7 @@ class OllamaMemoryService
             $recentInteractions = $this->interactionModel
                 ->where('user_id', $this->userId)
                 ->orderBy('created_at', 'DESC')
+                ->orderBy('id', 'DESC')
                 ->limit($this->config->forcedRecentInteractions)
                 ->findAll();
         }
@@ -226,12 +229,15 @@ class OllamaMemoryService
         }
 
         foreach ($fusedScores as $id => $score) {
-            if (in_array($id, $usedInteractionIds)) {
+            if (in_array($id, $usedInteractionIds, true)) {
                 continue;
             }
 
             /** @var \App\Modules\Ollama\Entities\OllamaInteraction|null $memory */
-            $memory = $this->interactionModel->find($id);
+            $memory = $this->interactionModel
+                ->where('user_id', $this->userId)
+                ->where('id', $id)
+                ->first();
             if (!$memory) continue;
 
             $memoryText = "[Relevant]: User: '{$memory->user_input}' | AI: '{$memory->ai_response}'\n";
@@ -252,7 +258,7 @@ class OllamaMemoryService
         ];
     }
 
-    private function _constructSystemPrompt(string $contextText): string
+    private function constructSystemPrompt(string $contextText): string
     {
         return "You are a helpful AI assistant. " .
             "CONTEXT FROM MEMORY:\n" . $contextText . "\n\n" .
@@ -262,7 +268,7 @@ class OllamaMemoryService
             "3. Do not explicitly say 'According to my memory'.";
     }
 
-    private function _saveInteraction(string $input, string $response, string $modelName, array $usedIds): array
+    private function saveInteraction(string $input, string $response, string $modelName, array $usedIds): array
     {
         $keywords  = $this->tokenizer->processText($input);
 
@@ -280,38 +286,54 @@ class OllamaMemoryService
         }
 
         $timestamp = date('Y-m-d H:i:s');
-        $interaction = new OllamaInteraction([
-            'user_id'         => $this->userId,
-            'prompt_hash'     => hash('sha256', $input),
-            'user_input'      => $input,
-            'ai_response'     => $response,
-            'ai_model'        => $modelName,
-            'embedding'       => $embedding,
-            'keywords'        => $keywords,
-            'created_at'      => $timestamp,
-            'relevance_score' => 1.0
-        ]);
+        $db        = $this->interactionModel->db;
 
-        $interactionId = $this->interactionModel->insert($interaction);
+        if (! $db->transBegin()) {
+            throw new RuntimeException('Failed to begin Ollama saveInteraction transaction.');
+        }
 
-        if ($interactionId) {
+        try {
+            $interaction = new OllamaInteraction([
+                'user_id'         => $this->userId,
+                'prompt_hash'     => hash('sha256', $input),
+                'user_input'      => $input,
+                'ai_response'     => $response,
+                'ai_model'        => $modelName,
+                'embedding'       => $embedding,
+                'keywords'        => $keywords,
+                'created_at'      => $timestamp,
+                'relevance_score' => 1.0,
+            ]);
+
+            $interactionId = $this->interactionModel->insert($interaction);
+
+            if (! $interactionId) {
+                throw new RuntimeException('Ollama Memory: Failed to save interaction.');
+            }
+
+            $this->updateKnowledgeGraph($keywords, (int) $interactionId);
+            $this->applyDecay($usedIds);
+
+            if (! $db->transCommit()) {
+                throw new RuntimeException('Failed to commit Ollama saveInteraction transaction.');
+            }
+
             log_message('info', 'Ollama Memory: Interaction saved. ID: ' . $interactionId);
-            $this->_updateKnowledgeGraph($keywords, (int)$interactionId);
-            $this->_applyDecay($usedIds);
+
             return [
-                'id' => $interactionId,
-                'timestamp' => $timestamp
+                'id'        => $interactionId,
+                'timestamp' => $timestamp,
             ];
-        } else {
-            log_message('error', 'Ollama Memory: Failed to save interaction. Errors: ' . json_encode($this->interactionModel->errors()));
-            return [
-                'id' => null,
-                'timestamp' => $timestamp
-            ];
+        } catch (Throwable $e) {
+            if ($db->transDepth > 0) {
+                $db->transRollback();
+            }
+            log_message('critical', 'Ollama Memory: Failed in saveInteraction: ' . $e->getMessage());
+            throw $e;
         }
     }
 
-    private function _updateKnowledgeGraph(array $keywords, int $interactionId): void
+    private function updateKnowledgeGraph(array $keywords, int $interactionId): void
     {
         foreach ($keywords as $word) {
             $entity = $this->entityModel
@@ -321,7 +343,7 @@ class OllamaMemoryService
 
             if ($entity) {
                 $mentionedIn = $entity->mentioned_in ?? [];
-                if (!in_array($interactionId, $mentionedIn)) {
+                if (!in_array($interactionId, $mentionedIn, true)) {
                     $mentionedIn[] = $interactionId;
                 }
 
@@ -344,7 +366,7 @@ class OllamaMemoryService
         }
     }
 
-    private function _applyDecay(array $usedIds): void
+    private function applyDecay(array $usedIds): void
     {
         if (!empty($usedIds)) {
             $this->interactionModel->builder()
@@ -360,7 +382,7 @@ class OllamaMemoryService
             ->update();
     }
 
-    private function _cosineSimilarity(array $vecA, array $vecB): float
+    private function cosineSimilarity(array $vecA, array $vecB): float
     {
         $dot = 0.0;
         $magA = 0.0;
@@ -374,6 +396,38 @@ class OllamaMemoryService
         }
 
         return ($magA * $magB) == 0 ? 0.0 : $dot / (sqrt($magA) * sqrt($magB));
+    }
+
+    /**
+     * Clears all memory (interactions and entities) for the user.
+     *
+     * @return bool
+     *
+     * @throws Throwable On database failure.
+     */
+    public function clearAll(): bool
+    {
+        $db = $this->interactionModel->db;
+        if (! $db->transBegin()) {
+            throw new RuntimeException('Failed to begin Ollama clearAll transaction.');
+        }
+
+        try {
+            $this->interactionModel->where('user_id', $this->userId)->delete();
+            $this->entityModel->where('user_id', $this->userId)->delete();
+
+            if (! $db->transCommit()) {
+                throw new RuntimeException('Failed to commit Ollama clearAll transaction.');
+            }
+
+            return true;
+        } catch (Throwable $e) {
+            if ($db->transDepth > 0) {
+                $db->transRollback();
+            }
+            log_message('critical', '[OllamaMemoryService] Transaction failed in clearAll: ' . $e->getMessage());
+            throw $e;
+        }
     }
 
     /**
